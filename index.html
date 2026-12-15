@@ -147,6 +147,32 @@ s-app-nav { display: none; }
 .prow .pr .full { display: block; font-size: 12px; color: var(--muted); }
 .more { display: block; margin: 12px auto 0; }
 .tabs { margin: 0 0 18px; }
+.ed { margin: -4px 0 14px 60px; padding: 16px 18px; border-radius: 14px; background: var(--fill); font-size: 13px; }
+.ed-sec { padding: 0 0 14px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
+.ed-lbl { font-size: 12px; font-weight: 600; color: var(--ink); margin: 0 0 8px; letter-spacing: .01em; }
+.ed-lbl .hint { font-weight: 400; margin-left: 6px; }
+.ed-row { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; color: var(--muted); }
+.ed-row label { display: flex; gap: 8px; align-items: center; }
+.ed input { height: 32px; margin: 0; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; box-shadow: 0 0 0 1px var(--line); box-sizing: border-box; }
+.ed input.val { width: 96px; }
+.ed input[type=date] { width: 150px; }
+.ed input.set { box-shadow: 0 0 0 1.5px var(--ink); }
+.ed .hint { color: var(--muted); font-size: 12px; }
+.ed .warn { color: var(--warn); font-size: 12px; }
+.ed-out { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.ed-out b { font-family: Newsreader, Georgia, serif; font-size: 22px; font-weight: 500; color: var(--ink); }
+.seg.mini button { height: 28px; padding: 0 12px; font-size: 12px; }
+.ed-sz { display: grid; grid-template-columns: minmax(60px, 1fr) 70px minmax(110px, 1.4fr) 110px; gap: 8px 12px; align-items: center; }
+.ed-sz .hd { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ed-sz .szn { font-size: 14px; font-weight: 500; color: var(--ink); }
+.ed-sz input { width: 100%; }
+.ed-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ed-act .sp { flex: 1; }
+.lnk { background: none; border: 0; padding: 0 4px; color: var(--muted); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.ed-msg { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.ed-msg:empty { display: none; }
+@media (max-width: 560px) { .ed { margin-left: 0; } .ed-sz { grid-template-columns: 1fr 50px 1fr 90px; } }
+
 .szs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 12px 0 4px; }
 .sz { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
 .sz input { width: 100%; height: 30px; margin: 0; padding: 0 10px; border-radius: 999px; background: var(--panel); font-size: 14px; box-shadow: 0 0 0 1px var(--line); box-sizing: border-box; }
@@ -463,7 +489,7 @@ s-app-nav { display: none; }
     return '<span class="was">' + m2(v.ca) + '</span><span class="now">' + m2(v.price) + '</span><span class="mg">\u2212' + pct + '%' + (margin != null ? ' \u00b7 ' + margin + '% margin' : '') +
       (on.length < it.vs.length ? ' \u00b7 ' + on.length + ' of ' + it.vs.length + ' sizes' : '') + '</span>';
   }
-  // ---- One price per size ----
+  // ---- The sale editor (same one for putting a style on sale, editing a saved one, or a style on sale in Shopify now) ----
   function sizePrice(it, o, v) {
     var reg = Math.max(v.price, v.ca || 0) || it.price, base = oneOffPrice(it, o);
     if (o.sizes && o.sizes[v.id] != null) {
@@ -473,28 +499,51 @@ s-app-nav { display: none; }
     }
     return {sale: base.none ? reg : Math.min(base.sale, reg), reg: reg, own: false, held: base.held};
   }
-  function sizesHtml(it, ex) {
-    return '<div class="szs">' + it.vs.map(function (v) {
-      var val = ex.sizes && ex.sizes[v.id] != null ? ex.sizes[v.id] : '';
-      return '<label class="sz' + (val !== '' ? ' set' : '') + '"><span>' + esc(v.size || 'One size') + ' \u00b7 ' + v.stock + ' left</span><input type="number" min="1" data-sz="' + esc(v.id) + '" value="' + esc(val) + '"></label>';
-    }).join('') + '</div><p class="sznote">Each size uses the price above. Type a price under a size to give it its own; type its regular price to keep it at full price.</p>';
+  function sizeSummary(it, o) {
+    var minP = Infinity, maxP = 0, held = false, own = 0;
+    it.vs.forEach(function (v) { var p = sizePrice(it, o, v); minP = Math.min(minP, p.sale); maxP = Math.max(maxP, p.sale); if (p.held) held = true; if (p.own) own++; });
+    return {range: minP === maxP ? m2(minP) : m2(minP) + '\u2013' + m2(maxP), min: minP, max: maxP, held: held, own: own};
   }
-  function readSizes(box) {
-    var out = {}, n = 0;
-    [].forEach.call(box.querySelectorAll('input[data-sz]'), function (x) { var v = x.value.trim(); x.parentNode.classList.toggle('set', v !== ''); if (v !== '') { out[x.getAttribute('data-sz')] = Math.round(Number(v) * 100) / 100; n++; } });
-    return n ? out : null;
+  function editorHtml(it, ex, inNow) {
+    var mode = ex.price != null && ex.price !== '' ? 'price' : 'pct', val = mode === 'price' ? ex.price : (ex.pct != null ? ex.pct : '');
+    var h = '<div class="ed" data-id="' + esc(it.id) + '" data-mode="' + mode + '">' +
+      '<div class="ed-sec"><div class="ed-lbl">Sale price</div><div class="ed-row">' +
+        '<div class="seg mini"><button data-mode="pct"' + (mode === 'pct' ? ' class="on"' : '') + '>% off</button><button data-mode="price"' + (mode === 'price' ? ' class="on"' : '') + '>$ price</button></div>' +
+        '<input type="number" min="1" class="val" data-f="val" value="' + esc(val) + '" placeholder="' + (mode === 'pct' ? '30' : '') + '">' +
+        '<span class="ed-out"></span></div></div>' +
+      '<div class="ed-sec"><div class="ed-lbl">Dates</div><div class="ed-row">' +
+        '<label>Starts <input type="date" data-f="start" value="' + esc(ex.start || ymd(new Date())) + '"></label>' +
+        '<label>Ends <input type="date" data-f="end" value="' + esc(ex.end || '') + '"></label><span class="hint">No end date if left empty</span></div></div>';
+    if (it.vs.length > 1) {
+      h += '<div class="ed-sec"><div class="ed-lbl">Sizes <span class="hint">Leave a size empty to use the sale price above. Type its regular price to keep it at full price.</span></div>' +
+        '<div class="ed-sz"><span class="hd">Size</span><span class="hd">In stock</span><span class="hd">On the store now</span><span class="hd">Sale price</span>' +
+        it.vs.map(function (v) {
+          var sv = ex.sizes && ex.sizes[v.id] != null ? ex.sizes[v.id] : '', onS = v.ca != null && v.ca > v.price;
+          return '<span class="szn">' + esc(v.size || 'One size') + '</span><span' + (v.stock ? '' : ' class="hint"') + '>' + v.stock + '</span>' +
+            '<span>' + (onS ? '<s class="hint">' + m2(v.ca) + '</s> ' + m2(v.price) : m2(v.price)) + '</span>' +
+            '<input type="number" min="1" data-sz="' + esc(v.id) + '" value="' + esc(sv) + '"' + (sv !== '' ? ' class="set"' : '') + '>';
+        }).join('') + '</div></div>';
+    }
+    h += '<div class="ed-act"><button class="btn small primary" data-ed="save">Save</button><button class="btn small" data-ed="close">Cancel</button><span class="sp"></span>' +
+      (inNow ? '<button class="lnk" data-ed="end">End this sale</button>' : '') + '<button class="lnk" data-ed="shop">Open in Shopify</button></div><p class="ed-msg"></p></div>';
+    return h;
   }
-  // Fill each size's placeholder with the price it would get, and sum it up in a line.
-  function sizeSummary(it, o, box) {
-    var parts = [], minP = Infinity, maxP = 0, anyHeld = false;
-    it.vs.forEach(function (v) {
-      var p = sizePrice(it, o, v); minP = Math.min(minP, p.sale); maxP = Math.max(maxP, p.sale); if (p.held) anyHeld = true;
-      var inp = box.querySelector('input[data-sz="' + v.id + '"]'); if (inp) inp.placeholder = String(p.sale);
-      if (p.own) parts.push((v.size || 'One size') + ' ' + (p.sale >= p.reg ? 'full price' : m2(p.sale)));
-    });
-    var range = minP === maxP ? m2(minP) : m2(minP) + '\u2013' + m2(maxP);
-    return {range: range, own: parts, held: anyHeld};
+  function readEd(box) {
+    var mode = box.getAttribute('data-mode'), val = box.querySelector('[data-f=val]').value.trim(), sizes = {}, n = 0;
+    [].forEach.call(box.querySelectorAll('input[data-sz]'), function (x) { var v = x.value.trim(); x.classList.toggle('set', v !== ''); if (v !== '') { sizes[x.getAttribute('data-sz')] = Math.round(Number(v) * 100) / 100; n++; } });
+    return {pct: mode === 'pct' && val ? Math.max(1, Math.min(R.maxOff, Number(val))) : null, price: mode === 'price' && val ? Math.round(Number(val) * 100) / 100 : null, sizes: n ? sizes : null,
+      start: box.querySelector('[data-f=start]').value || ymd(new Date()), end: box.querySelector('[data-f=end]').value || ''};
   }
+  function updEd(box) {
+    var it = byId(box.getAttribute('data-id')); if (!it) return;
+    var o = readEd(box), p = oneOffPrice(it, o), sm = sizeSummary(it, o), out = box.querySelector('.ed-out');
+    it.vs.forEach(function (v) { var inp = box.querySelector('input[data-sz="' + v.id + '"]'); if (inp) inp.placeholder = String(sizePrice(it, o, v).sale); });
+    if (p.none && !o.sizes) { out.innerHTML = '<span class="hint">Regular price ' + m2(it.price) + (it.cost ? ' \u00b7 cost ' + m2(it.cost) : '') + '</span>'; return; }
+    var main = o.sizes ? sm.range : m2(p.sale), pct = Math.round((1 - sm.min / it.price) * 100), mg = it.cost ? Math.round((1 - it.cost / sm.min) * 100) : null;
+    out.innerHTML = '<b>' + main + '</b><span class="hint"><s>' + m2(it.price) + '</s> \u00b7 ' + (o.sizes && sm.min !== sm.max ? 'up to ' : '') + pct + '% off' + (mg != null ? ' \u00b7 ' + mg + '% margin' : '') + '</span>' +
+      ((o.sizes ? sm.held : p.held) ? '<span class="warn">Held at the 35% lowest margin</span>' : '');
+  }
+  function closeEd() { picking = null; nedit = null; $('addq').value = ''; }
   var picking = null, nedit = null;
   function renderEvery() {
     var today = ymd(new Date());
@@ -503,7 +552,7 @@ s-app-nav { display: none; }
     $('ocount').textContent = live.length ? '\u00b7 ' + live.length : '';
     $('olist').innerHTML = live.length ? live.map(function (o) {
       var it = byId(o.id), p = oneOffPrice(it, o), nOwn = o.sizes ? Object.keys(o.sizes).length : 0;
-      if (nOwn) { var sm = sizeSummary(it, o, document.createElement('div')); p = {sale: sm.range, pct: p.none ? 0 : p.pct, margin: p.none ? null : p.margin, held: sm.held, range: true}; }
+      if (nOwn) { var sm = sizeSummary(it, o); p = {sale: sm.range, pct: Math.round((1 - sm.min / it.price) * 100), margin: it.cost ? Math.round((1 - it.cost / sm.min) * 100) : null, held: sm.held, range: true}; }
       var when = (o.start && o.start > today ? 'Starts ' + fmtD(o.start) : 'From ' + (fmtD(o.start) || 'now')) + (o.end ? ' until ' + fmtD(o.end) : ', no end date') + (o.end && o.end < today ? ' (ended)' : '');
       return miniRow(it, '<span class="was">' + m2(it.price) + '</span><span class="now">' + (p.range ? p.sale : m2(p.sale)) + '</span><span class="mg' + (p.held ? ' low' : '') + '">' + (p.pct ? '\u2212' + p.pct + '%' : 'by size') + (p.margin != null ? ' \u00b7 ' + p.margin + '% margin' : '') + (p.held ? ' \u00b7 held at 35%' : '') + '</span>',
         when + (nOwn ? ' \u00b7 ' + nOwn + ' size' + (nOwn > 1 ? 's' : '') + ' own price' : '') + ' \u00b7 ' + it.onHand + ' left', '<button class="btn small" data-rm="' + esc(o.id) + '">Remove</button>');
@@ -518,68 +567,23 @@ s-app-nav { display: none; }
       var row = miniRow(it, '<span class="was">' + m2(v.ca) + '</span><span class="now">' + m2(v.price) + '</span><span class="mg">\u2212' + pct + '%' + (margin != null ? ' \u00b7 ' + margin + '% margin' : '') + '</span>',
         (on.length === it.vs.length ? 'All sizes' : on.length + ' of ' + it.vs.length + ' sizes') + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold', (mine ? '<span class="tag hand">Changed</span>' : '') + '<span class="chev">\u203a</span>');
       if (nedit !== it.id) return row;
-      var ex = mine || {price: v.price};
-      var sizes = it.vs.map(function (z) { return esc(z.size || 'One size') + ' ' + (z.ca != null && z.ca > z.price ? m2(z.price) + ' (was ' + m2(z.ca) + ')' : m2(z.price) + ' full price') + ', ' + z.stock + ' left'; }).join(' \u00b7 ');
-      return row.replace('class="prow"', 'class="prow open"') + '<div class="detail"><p class="sizes" style="margin:0 0 10px">' + sizes + (it.cost ? ' \u00b7 cost ' + m2(it.cost) : '') + '</p>' +
-        '<div class="ctl"><span>%</span><input type="number" id="npct" min="1" max="70" value="' + esc(ex.pct != null ? ex.pct : '') + '"><span>or price $</span><input type="number" id="nprice" min="1" value="' + esc(ex.price != null ? ex.price : '') + '">' +
-        '<span>until</span><input type="date" id="nend" style="width:150px" value="' + esc(ex.end || '') + '"></div>' + sizesHtml(it, ex) + '<p class="rules" id="nprev"></p>' +
-        '<div class="ctl"><button class="btn small primary" data-n="save">Save change</button><button class="btn small" data-n="end">End this sale</button>' +
-        '<button class="btn small" data-n="shop">Open in Shopify</button><button class="btn small" data-n="cancel">Close</button></div></div>';
+      return row.replace('class="prow"', 'class="prow open"') + editorHtml(it, mine || {price: v.price}, true);
     }).join('') : '<div class="empty">Nothing has a crossed-out price on the store right now.</div>';
-    prevN();
     renderPick();
+    [].forEach.call(document.querySelectorAll('.ed'), updEd);
   }
-  function prevN() {
-    var it = nedit && byId(nedit); if (!it || !$('nprev')) return;
-    var box = $('nprev').parentNode, o = {pct: $('npct').value.trim(), price: $('nprice').value.trim(), sizes: readSizes(box)};
-    if (o.price) o.pct = null; else o.price = null;
-    var sm = sizeSummary(it, o, box);
-    if (!o.pct && !o.price && !o.sizes) { $('nprev').textContent = 'Type a % off or a sale price, or a price under any size.'; return; }
-    $('nprev').textContent = 'Sale prices ' + sm.range + ' (regular ' + m2(it.price) + ')' + (sm.own.length ? '. Own price: ' + sm.own.join(', ') : '') + (sm.held ? '. Some held at the 35% lowest margin.' : '.');
-  }
-  $('nlist').addEventListener('input', function (e) { if (e.target.id === 'npct' && e.target.value) $('nprice').value = ''; if (e.target.id === 'nprice' && e.target.value) $('npct').value = ''; prevN(); });
-  $('nlist').addEventListener('click', function (e) {
-    var n = e.target.getAttribute && e.target.getAttribute('data-n');
-    if (n && nedit) {
-      var it = byId(nedit);
-      if (n === 'cancel') { nedit = null; renderEvery(); return; }
-      if (n === 'shop') { open('shopify://admin/products/' + nedit.split('-')[0], '_top'); return; }
-      if (n === 'end') { $('nprev').innerHTML = '<b>Practice: nothing changed in Shopify.</b> For real, every size of ' + esc(it.p + (it.c ? ' \u00b7 ' + it.c : '')) + ' would go back to ' + m2(it.price) + ' and the crossed-out price would come off.'; return; }
-      if (n === 'save') {
-        var pct = $('npct').value.trim(), price = $('nprice').value.trim(), szs = readSizes($('nprev').parentNode); if (!pct && !price && !szs) { prevN(); return; }
-        var o = {id: nedit, start: ymd(new Date()), end: $('nend').value || '', at: new Date().toISOString()}; if (szs) o.sizes = szs;
-        if (price) o.price = Math.round(Number(price) * 100) / 100; else if (pct) o.pct = Math.max(1, Math.min(R.maxOff, Number(pct)));
-        oneoff = oneoff.filter(function (x) { return x.id !== nedit; }).concat([o]); nedit = null; saveOneoff(); return;
-      }
-    }
-    if (e.target.closest('.detail')) return;
-    var row = e.target.closest('.prow'); if (!row) return;
-    var id = row.getAttribute('data-id'); nedit = nedit === id ? null : id; renderEvery();
-  });
   function renderPick() {
     var q = $('addq').value.trim().toLowerCase();
     if (!q && !picking) { $('pick').innerHTML = ''; return; }
     if (picking) {
       var it = byId(picking), ex = oneoff.filter(function (o) { return o.id === picking; })[0] || {};
-      $('pick').innerHTML = miniRow(it, storePrice(it), seasonLabel(it) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold' + (it.cost ? ' \u00b7 cost ' + m2(it.cost) : '')) +
-        '<div class="addrow"><span>%</span><input type="number" id="apct" min="1" max="70" value="' + esc(ex.pct != null ? ex.pct : '') + '" placeholder="30"><span>or price $</span><input type="number" id="aprice" min="1" value="' + esc(ex.price != null ? ex.price : '') + '">' +
-        '<span>from</span><input type="date" id="astart" value="' + esc(ex.start || ymd(new Date())) + '"><span>until</span><input type="date" id="aend" value="' + esc(ex.end || '') + '">' +
-        '<button class="btn small primary" id="aadd">Save</button><button class="btn small" id="acancel">Cancel</button></div>' + sizesHtml(it, ex) + '<p class="rules" id="aprev"></p>';
-      prevPick(); return;
+      $('pick').innerHTML = miniRow(it, storePrice(it), seasonLabel(it) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold').replace('class="prow"', 'class="prow open"') + editorHtml(it, ex, false);
+      updEd($('pick').querySelector('.ed')); return;
     }
     var hits = items.filter(function (it) { return it.onHand > 0 && (it.p + ' ' + it.c + ' ' + it.type).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
     $('pick').innerHTML = hits.length ? hits.map(function (it) {
       return miniRow(it, storePrice(it), seasonLabel(it) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold', '<span class="chev">\u203a</span>');
     }).join('') : '<div class="empty">No style in stock matches.</div>';
-  }
-  function prevPick() {
-    var it = byId(picking); if (!it || !$('aprev')) return;
-    var o = {pct: $('apct').value.trim(), price: $('aprice').value.trim(), sizes: readSizes($('pick'))};
-    if (o.price) o.pct = null; else o.price = null;
-    var sm = sizeSummary(it, o, $('pick'));
-    if (!o.pct && !o.price && !o.sizes) { $('aprev').textContent = 'Type a % off or a sale price, or a price under any size.'; return; }
-    var p = oneOffPrice(it, o);
-    $('aprev').textContent = 'Sale prices ' + sm.range + (p.none ? '' : ' (\u2212' + p.pct + '%' + (p.margin != null ? ', ' + p.margin + '% margin' : '') + ')') + (sm.own.length ? '. Own price: ' + sm.own.join(', ') : '') + (sm.held ? '. Some held at the 35% lowest margin.' : '.');
   }
   function saveOneoff() {
     oneoff = oneoff.filter(function (o) { return byId(o.id); });
@@ -589,25 +593,39 @@ s-app-nav { display: none; }
       var e = d.metafieldsSet.userErrors[0]; if (e) throw new Error(e.message);
     }).catch(function (e) { $('olist').insertAdjacentHTML('afterbegin', '<div class="empty bad">Couldn\'t save (' + esc((e && e.message) || e) + ').</div>'); });
   }
-  $('addq').addEventListener('input', function () { picking = null; renderPick(); });
-  $('pick').addEventListener('input', function (e) { if (e.target.id === 'apct' && e.target.value) $('aprice').value = ''; if (e.target.id === 'aprice' && e.target.value) $('apct').value = ''; prevPick(); });
-  $('pick').addEventListener('click', function (e) {
-    if (e.target.id === 'acancel') { picking = null; $('addq').value = ''; renderPick(); return; }
-    if (e.target.id === 'aadd') {
-      var pct = $('apct').value.trim(), price = $('aprice').value.trim(), szs = readSizes($('pick')); if (!pct && !price && !szs) { prevPick(); return; }
-      var o = {id: picking, start: $('astart').value || ymd(new Date()), end: $('aend').value || '', at: new Date().toISOString()}; if (szs) o.sizes = szs;
-      if (price) o.price = Math.round(Number(price) * 100) / 100; else if (pct) o.pct = Math.max(1, Math.min(R.maxOff, Number(pct)));
-      oneoff = oneoff.filter(function (x) { return x.id !== picking; }).concat([o]);
-      picking = null; $('addq').value = ''; saveOneoff(); return;
+  // One set of handlers for every editor on the page.
+  $('tab-every').addEventListener('input', function (e) { var box = e.target.closest('.ed'); if (box) updEd(box); });
+  $('tab-every').addEventListener('click', function (e) {
+    var box = e.target.closest('.ed');
+    if (box) {
+      var it = byId(box.getAttribute('data-id')), mb = e.target.closest('[data-mode]'), act = e.target.getAttribute('data-ed');
+      if (mb && mb.tagName === 'BUTTON') { // switch % off <-> $ price, keeping the same sale price
+        var o0 = readEd(box), cur = oneOffPrice(it, o0), m = mb.getAttribute('data-mode'), inp = box.querySelector('[data-f=val]');
+        box.setAttribute('data-mode', m); [].forEach.call(mb.parentNode.children, function (x) { x.classList.toggle('on', x === mb); });
+        inp.value = cur.none ? '' : (m === 'pct' ? cur.pct : cur.sale); inp.placeholder = m === 'pct' ? '30' : ''; inp.focus(); updEd(box); return;
+      }
+      if (act === 'close') { closeEd(); renderEvery(); return; }
+      if (act === 'shop') { open('shopify://admin/products/' + it.id.split('-')[0], '_top'); return; }
+      if (act === 'end') { box.querySelector('.ed-msg').innerHTML = '<b>Practice: nothing changed in Shopify.</b> For real, every size would go back to ' + m2(it.price) + ' and the crossed-out price would come off.'; return; }
+      if (act === 'save') {
+        var o = readEd(box);
+        if (!o.pct && !o.price && !o.sizes) { box.querySelector('.ed-msg').textContent = 'Type a % off or a sale price first.'; box.querySelector('[data-f=val]').focus(); return; }
+        var rec = {id: it.id, start: o.start, end: o.end, at: new Date().toISOString()};
+        if (o.price) rec.price = o.price; else if (o.pct) rec.pct = o.pct; if (o.sizes) rec.sizes = o.sizes;
+        oneoff = oneoff.filter(function (x) { return x.id !== it.id; }).concat([rec]); closeEd(); saveOneoff(); return;
+      }
+      return;
     }
-    if (picking) return;
-    var row = e.target.closest('.prow'); if (row) { picking = row.getAttribute('data-id'); renderPick(); }
-  });
-  $('olist').addEventListener('click', function (e) {
     var rm = e.target.getAttribute && e.target.getAttribute('data-rm');
     if (rm) { oneoff = oneoff.filter(function (o) { return o.id !== rm; }); saveOneoff(); return; }
-    var row = e.target.closest('.prow'); if (row) { picking = row.getAttribute('data-id'); $('addq').value = ''; renderPick(); $('addq').scrollIntoView({behavior: 'smooth', block: 'center'}); }
+    var row = e.target.closest('.prow'); if (!row) return;
+    var id = row.getAttribute('data-id'), where = row.parentNode.id;
+    if (where === 'nlist') { var wasOpen = nedit === id; closeEd(); nedit = wasOpen ? null : id; renderEvery(); return; }
+    if (where === 'pick' && picking) { closeEd(); renderEvery(); return; }
+    closeEd(); picking = id; renderEvery();
+    if (where === 'olist') $('pick').scrollIntoView({behavior: 'smooth', block: 'center'});
   });
+  $('addq').addEventListener('input', function () { picking = null; nedit = null; renderPick(); if (!$('addq').value) renderEvery(); });
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; var t = b.getAttribute('data-t');
     [].forEach.call($('tabs').children, function (x) { x.classList.toggle('on', x === b); });
