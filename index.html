@@ -449,6 +449,14 @@ s-app-nav { display: none; }
     return '<div class="prow" data-id="' + esc(it.id) + '">' + img + '<div class="t">' + esc(it.p) + (it.c ? ' \u00b7 ' + esc(it.c) : '') +
       '<div class="h">' + esc(hint) + '</div></div><div class="pr">' + right + '</div>' + (extra || '') + '</div>';
   }
+  function storePrice(it) {
+    var on = it.vs.filter(function (v) { return v.ca != null && v.ca > v.price; });
+    if (!on.length) return '<span class="now">' + m2(it.price) + '</span>';
+    var v = on.reduce(function (a, b) { return b.price < a.price ? b : a; }), pct = Math.round((1 - v.price / v.ca) * 100);
+    var margin = it.cost ? Math.round((1 - it.cost / v.price) * 100) : null;
+    return '<span class="was">' + m2(v.ca) + '</span><span class="now">' + m2(v.price) + '</span><span class="mg">\u2212' + pct + '%' + (margin != null ? ' \u00b7 ' + margin + '% margin' : '') +
+      (on.length < it.vs.length ? ' \u00b7 ' + on.length + ' of ' + it.vs.length + ' sizes' : '') + '</span>';
+  }
   var picking = null;
   function renderEvery() {
     var today = ymd(new Date());
@@ -477,7 +485,7 @@ s-app-nav { display: none; }
     if (!q && !picking) { $('pick').innerHTML = ''; return; }
     if (picking) {
       var it = byId(picking), ex = oneoff.filter(function (o) { return o.id === picking; })[0] || {};
-      $('pick').innerHTML = miniRow(it, '<span class="now">' + m2(it.price) + '</span><span class="full">regular</span>', seasonLabel(it) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold' + (it.cost ? ' \u00b7 cost ' + m2(it.cost) : '')) +
+      $('pick').innerHTML = miniRow(it, storePrice(it), seasonLabel(it) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold' + (it.cost ? ' \u00b7 cost ' + m2(it.cost) : '')) +
         '<div class="addrow"><span>%</span><input type="number" id="apct" min="1" max="70" value="' + esc(ex.pct != null ? ex.pct : '') + '" placeholder="30"><span>or price $</span><input type="number" id="aprice" min="1" value="' + esc(ex.price != null ? ex.price : '') + '">' +
         '<span>from</span><input type="date" id="astart" value="' + esc(ex.start || ymd(new Date())) + '"><span>until</span><input type="date" id="aend" value="' + esc(ex.end || '') + '">' +
         '<button class="btn small primary" id="aadd">Save</button><button class="btn small" id="acancel">Cancel</button></div><p class="rules" id="aprev"></p>';
@@ -485,7 +493,7 @@ s-app-nav { display: none; }
     }
     var hits = items.filter(function (it) { return it.onHand > 0 && (it.p + ' ' + it.c + ' ' + it.type).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
     $('pick').innerHTML = hits.length ? hits.map(function (it) {
-      return miniRow(it, '<span class="now">' + m2(it.price) + '</span>' + (it.onSaleNow ? '<span class="full">on sale now</span>' : ''), seasonLabel(it) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold', '<span class="chev">\u203a</span>');
+      return miniRow(it, storePrice(it), seasonLabel(it) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold', '<span class="chev">\u203a</span>');
     }).join('') : '<div class="empty">No style in stock matches.</div>';
   }
   function prevPick() {
