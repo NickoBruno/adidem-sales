@@ -129,53 +129,74 @@ select, .field { width: 100%; height: 40px; padding: 0 12px; border: 0; border-r
 .result.end { background: var(--fill); }
 .empty { padding: 14px 0; font-size: 13px; color: var(--muted); }
 s-app-nav { display: none; }
+
+.wrap { max-width: 760px; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+.tools .field { flex: 1; min-width: 180px; margin: 0; }
+.prow { cursor: pointer; }
+.prow .chev { color: var(--faint); font-size: 18px; transition: transform .15s; }
+.prow.open .chev { transform: rotate(90deg); }
+.tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--fill); font-size: 11px; line-height: 18px; font-weight: 500; color: var(--muted); vertical-align: 1px; }
+.tag.hand { background: var(--ink); color: var(--bg); }
+.detail { margin: -4px 0 12px 60px; padding: 14px 16px; border-radius: 12px; background: var(--fill); font-size: 13px; }
+.detail ul { margin: 0 0 12px; padding-left: 18px; color: var(--muted); }
+.detail .ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.detail .ctl input { width: 90px; height: 30px; margin: 0; padding: 0 10px; border-radius: 999px; background: var(--panel); font-size: 14px; box-shadow: 0 0 0 1px var(--line); }
+.detail .sizes { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+.btn.small { height: 26px; padding: 0 11px; font-size: 12px; }
+.prow .pr .full { font-size: 12px; color: var(--muted); }
+.more { display: block; margin: 12px auto 0; }
 </style></head>
 <body>
-<!-- Adidem Sales (Nicko, 14 Dec 2026): a Disco-style sale tool inside Shopify admin (Apps -> Adidem Sales), its own app since 14 Dec.
-     PRACTICE ONLY for now: it reads products and shows exactly what a sale would set (each size's sale price, the regular price
-     crossed out as compare-at), but Start and End send nothing. Turning it on later needs the app's write_products scope and
-     Nicko's go-ahead. Boxing Day 2026 runs from the Sale prices tab in Adidem OS (inventory/index.html), not here.
-     Same rules as that tab: round to $5, hold at 35% lowest margin, at most 70% off.
+<!-- Adidem Sales (Nicko, 14 Dec 2026): a Disco-style sale tool inside Shopify admin (Apps -> Adidem Sales).
+     Suggested prices use the same rules as the Sale prices tab in Adidem OS (inventory/index.html, salePrice and SALE_DEF):
+     the % off comes from how old the style's season is at that sale (grid per sale), then broken size runs (+10), sell-through
+     (75%+ sold -10, 50%+ 0, 25%+ +5, under 25% +10), price against the median of its product type (130%+ -> +5, 70%- -> -5);
+     at most 70% off; rounded down to $5; never below a 35% margin. Each style (product + colour) can have its own % or $ (saved
+     in this app's own data on the store, not on products). Sales history: ShopifyQL net items sold per variant since release
+     (needs read_reports + protected customer data; note: it counts pieces given away for $0, which the OS leaves out).
+     PRACTICE ONLY: Start and End send nothing. Turning them on needs write_products and Nicko's go-ahead.
+     Boxing Day 2026 runs from the Sale prices tab in Adidem OS.
      Source of truth: onlymoeen/Adidem-OS shopify-sales/index.html; hosted on GitHub Pages (NickoBruno/adidem-sales). -->
 <div class="wrap">
 <h1>Sales</h1>
-<div class="banner"><div><b>Practice mode.</b> Start and End show exactly what would change, but nothing is sent to Shopify. Use the Sale prices tab in Adidem OS for Boxing Day.</div></div>
+<div class="banner"><div><b>Practice mode.</b> Prices here are suggestions and your own changes; Start and End send nothing to Shopify. Use the Sale prices tab in Adidem OS for Boxing Day.</div></div>
 
 <div class="panel">
-  <h3>1. What goes on sale</h3>
-  <div class="seg" id="pickmode"><button class="on" data-m="coll">A collection</button><button data-m="search">Search products</button></div>
-  <select id="coll"><option value="">Loading collections...</option></select>
-  <input class="field" id="q" type="search" placeholder="Product name, e.g. sweatpants" style="display:none" autocomplete="off">
+  <h3>Which sale</h3>
+  <div class="seg" id="sales"></div>
+  <p class="rules" id="saleinfo"></p>
 </div>
 
 <div class="panel">
-  <h3>2. How much off</h3>
-  <div class="offrow">
-    <div class="seg" id="pcts"><button data-p="20">20%</button><button class="on" data-p="30">30%</button><button data-p="40">40%</button><button data-p="50">50%</button></div>
-    <input type="number" id="pct" min="1" max="70" value="30" aria-label="Percent off"><span class="check">% off</span>
-    <label class="check"><input type="checkbox" id="round" checked style="width:16px;height:16px;margin:0;box-shadow:none;accent-color:var(--ink)">Round to $5</label>
-  </div>
-  <p class="rules">Off the regular price. Never below a 35% margin (when the cost is in Shopify) and never more than 70% off.</p>
-</div>
-
-<div class="panel">
-  <h3>3. Check the prices</h3>
+  <h3>Prices</h3>
   <div id="stats" class="stats"></div>
-  <div id="list"><div class="empty">Pick a collection or search for products.</div></div>
+  <div class="tools">
+    <input class="field" id="q" type="search" placeholder="Find a style" autocomplete="off">
+    <div class="seg" id="show"><button class="on" data-s="all">All</button><button data-s="sale">On sale</button><button data-s="full">Full price</button><button data-s="hand">Changed by hand</button></div>
+  </div>
+  <div id="list"><div class="empty">Loading every style, its stock and sales... this takes a few seconds.</div></div>
   <div class="actions">
-    <button class="btn" id="end" disabled>End sale</button>
+    <button class="btn" id="end">End sale</button>
     <button class="btn primary" id="start" disabled>Start sale (practice)</button>
   </div>
   <div id="result"></div>
+  <p class="rules">Suggested by the Sale prices rules from Adidem OS: season age at this sale, sizes left, how fast it sells, and its price against similar styles. At most 70% off, rounded down to $5, never below a 35% margin. Tap a style to see why and set its own % or price.</p>
 </div>
 </div>
 <script>
 (function () {
-  var MIN_MARGIN = 35, MAX_OFF = 70, STEP = 5;
+  // Same defaults as SALE_DEF in Adidem OS (no custom rules were saved there on 14 Dec 2026).
+  var R = {grid: {aug: [15, 40, 50, 60], bf: [15, 25, 45, 55], box: [20, 30, 50, 60]}, st: [[75, -10], [50, 0], [25, 5], [0, 10]],
+    rel: {hi: 130, hiPts: 5, lo: 70, loPts: -5}, minMargin: 35, maxOff: 70, round: 5, broken: 10};
+  var SALES = [['aug', 'August 100-hour sale'], ['bf', 'Black Friday archive sale'], ['box', 'Boxing Day 100-hour sale']];
+  var TIERS = ['In season', 'Last season', '2 seasons back', 'Archive'];
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
-  var money = function (n) { return n == null ? '' : Number(n).toLocaleString('en-CA', {style: 'currency', currency: 'CAD', minimumFractionDigits: n % 1 ? 2 : 0}); };
-  var products = [], skip = {}, mode = 'coll', timer = null, extraOk = true;
+  var m2 = function (n) { return '$' + Number(n).toLocaleString('en-CA', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}); };
+  var m0 = function (n) { return (n < 0 ? '\u2212$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-CA'); };
+  var ymd = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  var items = [], med = {}, over = {}, installId = null, sale = null, show = 'all', open = null, limit = 60, overVersion = 0;
   if (typeof window.shopify === 'undefined') $('list').innerHTML = '<div class="empty">Open this from Shopify admin: Apps -> Adidem Sales.</div>';
 
   function gql(query, variables) {
@@ -183,146 +204,214 @@ s-app-nav { display: none; }
       .then(function (r) { return r.json(); })
       .then(function (res) { if (res && res.errors && res.errors.length) throw new Error(res.errors[0].message); return res.data; });
   }
-  var P = 'id title status featuredMedia { preview { image { url(transform: {maxWidth: 120}) } } } variants(first: 60) { nodes { id title price compareAtPrice } }';
-  var COLLS = '{ collections(first: 150, sortKey: TITLE) { nodes { id title productsCount { count } } } }';
-  var IN_COLL = 'query($id: ID!, $after: String) { collection(id: $id) { products(first: 50, after: $after) { pageInfo { hasNextPage endCursor } nodes { ' + P + ' } } } }';
-  var SEARCH = 'query($q: String!) { products(first: 40, query: $q, sortKey: TITLE) { nodes { ' + P + ' } } }';
-  // Cost and stock come separately: if the app can't read them, prices still work (profit just shows "?").
-  var EXTRA = 'query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id inventoryQuantity inventoryItem { unitCost { amount } } } } }';
 
-  function addExtra(list) {
-    var ids = [];
-    list.forEach(function (p) { p.variants.nodes.forEach(function (v) { ids.push(v.id); }); });
-    var chunks = [];
-    for (var i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
-    return Promise.all(chunks.map(function (c) { return gql(EXTRA, {ids: c}); })).then(function (rs) {
-      var by = {};
-      rs.forEach(function (d) { (d.nodes || []).forEach(function (n) { if (n && n.id) by[n.id] = n; }); });
-      list.forEach(function (p) { p.variants.nodes.forEach(function (v) { var x = by[v.id]; if (x) { v.stock = x.inventoryQuantity; v.cost = x.inventoryItem && x.inventoryItem.unitCost ? Number(x.inventoryItem.unitCost.amount) : null; } }); });
-      extraOk = true;
-    }, function () { extraOk = false; });
+  // ---- Sales calendar (same dates as Adidem OS) ----
+  function saleDate(k, y) {
+    var d;
+    if (k === 'aug') { d = new Date(y, 7, 1, 12); d.setDate(1 + ((6 - d.getDay() + 7) % 7) - 1); return ymd(d); }
+    if (k === 'bf') { d = new Date(y, 10, 1, 12); d.setDate(1 + ((4 - d.getDay() + 7) % 7) + 22); return ymd(d); }
+    return y + '-12-26';
   }
-
-  function load(promise) {
-    $('list').innerHTML = '<div class="empty">Loading products\u2026</div>'; $('stats').innerHTML = ''; $('result').innerHTML = '';
-    promise.then(function (list) {
-      products = list.filter(function (p) { return p.status === 'ACTIVE'; }); skip = {};
-      return addExtra(products);
-    }).then(render, function (e) { $('list').innerHTML = '<div class="empty">Couldn\'t load products (' + esc((e && e.message) || e) + ').</div>'; });
-  }
-  function loadColl(id) {
-    var all = [];
-    function page(after) {
-      return gql(IN_COLL, {id: id, after: after || null}).then(function (d) {
-        var pr = d.collection.products; all = all.concat(pr.nodes);
-        return pr.pageInfo.hasNextPage && all.length < 400 ? page(pr.pageInfo.endCursor) : all;
-      });
-    }
-    load(page());
-  }
-
-  // Each size: regular = the higher of price and compare-at; sale = regular less the %, rounded to $5,
-  // held at the 35% margin floor when the cost is known, never more than 70% off.
-  function priceFor(v, pct, round) {
-    var reg = Math.max(Number(v.price) || 0, Number(v.compareAtPrice) || 0);
-    var p = Math.min(Math.max(pct, 1), MAX_OFF);
-    var sale = reg * (1 - p / 100), held = false;
-    if (round) sale = Math.round(sale / STEP) * STEP;
-    sale = Math.max(Math.round(sale * 100) / 100, 0.01);
-    if (v.cost) {
-      var floor = v.cost / (1 - MIN_MARGIN / 100);
-      floor = round ? Math.ceil(floor / STEP) * STEP : Math.ceil(floor * 100) / 100;
-      if (sale < floor) { sale = floor; held = true; }
-    }
-    if (sale >= reg) return {reg: reg, sale: null, held: held};
-    return {reg: reg, sale: sale, held: held, pct: Math.round((1 - sale / reg) * 100), margin: v.cost ? Math.round((1 - v.cost / sale) * 100) : null};
-  }
-  function rows() {
-    var pct = Number($('pct').value) || 0, round = $('round').checked;
-    return products.map(function (p) {
-      var vs = p.variants.nodes.map(function (v) { return {v: v, r: priceFor(v, pct, round)}; });
-      var on = vs.filter(function (x) { return x.r.sale != null; });
-      var first = on[0] || vs[0];
-      var nowSale = p.variants.nodes.some(function (v) { return Number(v.compareAtPrice) > Number(v.price); });
-      var stock = p.variants.nodes.reduce(function (n, v) { return n + (v.stock > 0 ? v.stock : 0); }, 0);
-      return {p: p, vs: vs, on: on, first: first, nowSale: nowSale, stock: stock, held: on.some(function (x) { return x.r.held; })};
+  function upcoming() {
+    var today = ymd(new Date()), out = [], y0 = new Date().getFullYear();
+    for (var y = y0 - 1; y <= y0 + 2; y++) SALES.forEach(function (s) {
+      var d = saleDate(s[0], y), end = new Date(d + 'T12:00:00'); end.setDate(end.getDate() + 5);
+      if (ymd(end) >= today) out.push({k: s[0], y: y, date: d, name: s[1]});
     });
+    return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 3);
   }
 
+  // ---- The OS rules ----
+  function seasonIdx(it) {
+    var m = String(it.season || '').toUpperCase().match(/^(SS|FW)(\d{2}|\d{4})$/);
+    if (m) { var yy = Number(m[2]); if (yy < 100) yy += 2000; return yy * 2 + (m[1] === 'FW' ? 1 : 0); }
+    if (!it.released) return null;
+    var y = Number(it.released.slice(0, 4)), mo = Number(it.released.slice(5, 7));
+    return mo >= 2 && mo <= 7 ? y * 2 : mo >= 8 ? y * 2 + 1 : (y - 1) * 2 + 1;
+  }
+  function seasonLabel(it) { if (it.core) return 'Core'; var i = seasonIdx(it); return i == null ? 'No season' : (i % 2 ? 'FW' : 'SS') + String(Math.floor(i / 2)).slice(-2); }
+  function sellThrough(it) { return it.sold + it.onHand ? Math.round(it.sold / (it.sold + it.onHand) * 100) : 0; }
+  function suggest(it) {
+    if (!it.price) return {skip: 'No price'};
+    if (it.released && it.released > sale.date) return {skip: 'Not out yet'};
+    if (it.onHand <= 0) return {skip: 'Sold out'};
+    var si = seasonIdx(it), cur = sale.y * 2 + (sale.k === 'aug' ? 0 : 1);
+    var tier = it.core ? 0 : si == null ? 3 : Math.min(3, Math.max(0, cur - si));
+    var pct = R.grid[sale.k][tier], why = [TIERS[tier] + (it.core ? ' (core: always treated as in season)' : '') + ' at the ' + sale.name + ': ' + pct + '% off'];
+    var zs = it.vs.filter(function (v) { return v.size; }), inZ = zs.filter(function (v) { return v.stock > 0; });
+    if (zs.length >= 3 && inZ.length && inZ.length / zs.length <= 0.5) { pct += R.broken; why.push('broken sizes, only ' + inZ.map(function (v) { return v.size; }).join(', ') + ' left: +' + R.broken); }
+    var st = sellThrough(it), step = R.st.filter(function (s) { return st >= s[0]; })[0];
+    if (step && step[1]) { pct += step[1]; why.push(st + '% sold so far: ' + (step[1] > 0 ? 'slow, +' + step[1] : 'selling well, ' + step[1])); }
+    var m = med[it.type || 'Other'];
+    if (m) { var r = it.price / m * 100;
+      if (r >= R.rel.hi) { pct += R.rel.hiPts; why.push('priced high for ' + (it.type || 'its kind') + ' (' + m2(it.price) + ' vs about ' + m2(m) + '): +' + R.rel.hiPts); }
+      else if (r <= R.rel.lo) { pct += R.rel.loPts; why.push('priced low for ' + (it.type || 'its kind') + ' (' + m2(it.price) + ' vs about ' + m2(m) + '): ' + R.rel.loPts); } }
+    return {tier: tier, st: st, pct: pct, why: why};
+  }
+  // Final price for a style at this sale: the suggestion, or its own % / $ / "keep off sale" if set by hand.
+  function priceOf(it) {
+    var s = suggest(it); if (s.skip) return {skip: s.skip};
+    var o = over[it.id] || {}, why = s.why.slice(), hand = false, pct = s.pct, sale$;
+    if (o.off) return {skip: 'Kept off sale (by hand)', hand: true, sug: s};
+    if (o.price != null && o.price !== '') { sale$ = Number(o.price); hand = true; why = ['Price set by hand' + (o.by ? ' (' + o.by + ')' : '') + ': ' + m2(sale$)]; }
+    else {
+      if (o.pct != null && o.pct !== '') { pct = Number(o.pct); hand = true; why = ['Set by hand' + (o.by ? ' (' + o.by + ')' : '') + ': ' + pct + '% off']; }
+      pct = Math.max(0, Math.min(R.maxOff, pct));
+      sale$ = it.price * (1 - pct / 100);
+      sale$ = Math.floor(sale$ / R.round + 1e-9) * R.round;
+      var lowest = it.price * (1 - R.maxOff / 100); if (sale$ < lowest - 1e-9) sale$ = Math.ceil(lowest / R.round - 1e-9) * R.round;
+    }
+    if (it.cost) { var floor = it.cost / (1 - R.minMargin / 100);
+      if (sale$ < floor) { sale$ = Math.ceil(floor / R.round) * R.round; why.push('held at ' + R.minMargin + '% margin (cost ' + m2(it.cost) + ')'); } }
+    if (!(sale$ < it.price) || (!hand && !pct)) return {full: true, why: why, hand: hand, sug: s};
+    return {sale: sale$, pct: Math.round((1 - sale$ / it.price) * 100), margin: it.cost ? Math.round((1 - it.cost / sale$) * 100) : null, why: why, hand: hand, sug: s};
+  }
+
+  // ---- Loading from Shopify ----
+  var PRODUCTS = 'query($after: String) { products(first: 15, after: $after, query: "status:active") { pageInfo { hasNextPage endCursor } nodes { ' +
+    'id title productType tags publishedAt featuredMedia { preview { image { url(transform: {maxWidth: 120}) } } } ' +
+    'variants(first: 60) { nodes { id price compareAtPrice inventoryQuantity selectedOptions { name value } inventoryItem { unitCost { amount } } } } } } }';
+  var SOLD = 'query { shopifyqlQuery(query: "FROM sales SHOW net_items_sold, net_sales GROUP BY product_variant_id SINCE 2019-01-01 UNTIL today LIMIT 10000") { tableData { rows } parseErrors } }';
+  var INSTALL = '{ currentAppInstallation { id metafield(namespace: "$app", key: "sale_overrides") { value } } }';
+  var SAVE = 'mutation($m: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $m) { userErrors { message } } }';
+
+  function loadAll() {
+    var prods = [];
+    function page(after) { return gql(PRODUCTS, {after: after || null}).then(function (d) {
+      prods = prods.concat(d.products.nodes);
+      $('list').innerHTML = '<div class="empty">Loading styles\u2026 ' + prods.length + ' products so far</div>';
+      return d.products.pageInfo.hasNextPage ? page(d.products.pageInfo.endCursor) : prods; }); }
+    var soldP = gql(SOLD).then(function (d) {
+      var q = d.shopifyqlQuery || {}; if (q.parseErrors && q.parseErrors.length) throw new Error(q.parseErrors[0]);
+      var by = {}; ((q.tableData && q.tableData.rows) || []).forEach(function (r) { by[String(r.product_variant_id)] = Number(r.net_items_sold) || 0; });
+      return by;
+    }).catch(function (e) { return {__err: (e && e.message) || String(e)}; });
+    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; }).catch(function () {});
+    return Promise.all([page(), soldP, instP]).then(function (res) { build(res[0], res[1]); });
+  }
+  function build(prods, sold) {
+    var soldErr = sold.__err; items = [];
+    prods.forEach(function (p) {
+      var tags = p.tags || [], season = '', core = false;
+      tags.forEach(function (t) { var u = String(t).toUpperCase().replace(/\s/g, ''); if (/^(SS|FW)(\d{2}|\d{4})$/.test(u)) season = u; if (/^(CORE|EVERGREEN)$/.test(u)) core = true; });
+      var groups = {};
+      p.variants.nodes.forEach(function (v) {
+        var col = '', size = '';
+        (v.selectedOptions || []).forEach(function (o) { var n = o.name.toLowerCase(); if (n === 'colour' || n === 'color') col = o.value; else if (n === 'size') size = o.value; });
+        (groups[col] = groups[col] || []).push({id: v.id, price: Number(v.price) || 0, ca: v.compareAtPrice == null ? null : Number(v.compareAtPrice), size: size, stock: Math.max(0, v.inventoryQuantity || 0),
+          sold: sold[v.id.split('/').pop()] || 0, cost: v.inventoryItem && v.inventoryItem.unitCost ? Number(v.inventoryItem.unitCost.amount) : null});
+      });
+      Object.keys(groups).forEach(function (col) {
+        var vs = groups[col], first = vs[0], costs = vs.map(function (v) { return v.cost; }).filter(function (c) { return c; });
+        var fi = p.featuredMedia && p.featuredMedia.preview && p.featuredMedia.preview.image;
+        items.push({id: p.id.split('/').pop() + '-' + col.toLowerCase().replace(/[^a-z0-9]+/g, '-'), p: p.title, c: col, type: p.productType || '', season: season, core: core,
+          released: p.publishedAt ? p.publishedAt.slice(0, 10) : '', price: Math.max(first.price, first.ca || 0), img: fi ? fi.url : '',
+          cost: costs.length ? costs.reduce(function (a, b) { return a + b; }, 0) / costs.length : null,
+          onHand: vs.reduce(function (n, v) { return n + v.stock; }, 0), sold: vs.reduce(function (n, v) { return n + v.sold; }, 0), vs: vs,
+          onSaleNow: vs.some(function (v) { return v.ca != null && v.ca > v.price; })});
+      });
+    });
+    var by = {}; items.forEach(function (it) { (by[it.type || 'Other'] = by[it.type || 'Other'] || []).push(it.price); });
+    med = {}; Object.keys(by).forEach(function (t) { var v = by[t].filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; }); if (v.length >= 3) med[t] = v[Math.floor(v.length / 2)]; });
+    if (soldErr) $('saleinfo').textContent = 'Sales history isn\'t available to this app yet, so sell-through counts as 0% (' + soldErr.slice(0, 120) + ').';
+    render();
+  }
+
+  // ---- Page ----
   function render() {
-    var rs = rows();
-    if (!rs.length) { $('list').innerHTML = '<div class="empty">No active products here.</div>'; $('stats').innerHTML = ''; buttons(0); return; }
-    var picked = rs.filter(function (r) { return !skip[r.p.id] && r.on.length; });
-    var sizes = 0, full = 0, sale = 0, profit = 0, costKnown = true;
-    picked.forEach(function (r) { r.on.forEach(function (x) {
-      var n = x.v.stock > 0 ? x.v.stock : 0; sizes++;
-      full += x.r.reg * n; sale += x.r.sale * n;
-      if (x.v.cost != null) profit += (x.r.sale - x.v.cost) * n; else costKnown = false;
-    }); });
+    var q = $('q').value.trim().toLowerCase();
+    var rows = items.map(function (it) { return {it: it, r: priceOf(it)}; });
+    var on = rows.filter(function (x) { return x.r.sale != null; });
+    var full = 0, sal = 0, prof = 0, known = true, offSum = 0;
+    on.forEach(function (x) { full += x.it.price * x.it.onHand; sal += x.r.sale * x.it.onHand; offSum += x.r.pct; if (x.it.cost) prof += (x.r.sale - x.it.cost) * x.it.onHand; else known = false; });
     var st = function (b, s) { return '<div class="stat"><b>' + b + '</b><span>' + s + '</span></div>'; };
-    $('stats').innerHTML = st(picked.length, picked.length === 1 ? 'product on sale' : 'products on sale') + st(sizes, 'sizes changed') +
-      (extraOk ? st(money(Math.round(sale)), 'stock at sale prices (' + money(Math.round(full)) + ' full)') + st(costKnown ? money(Math.round(profit)) : '?', 'profit if it all sells') : '');
-    $('list').innerHTML = rs.map(function (r) {
-      var x = r.first.r, off = skip[r.p.id] || !r.on.length;
-      var fi = r.p.featuredMedia && r.p.featuredMedia.preview && r.p.featuredMedia.preview.image; var img = fi ? '<img src="' + esc(fi.url) + '" alt="">' : '<span class="ph"></span>';
-      var hint = [r.vs.length + (r.vs.length === 1 ? ' size' : ' sizes'), extraOk ? r.stock + ' in stock' : ''].filter(Boolean).join(' \u00b7 ');
-      var warn = !r.on.length ? 'Already at or below this price' : r.held ? 'Held at the 35% margin' : r.nowSale ? 'On sale now' : '';
-      var pr = x.sale != null
-        ? '<span class="was">' + money(x.reg) + '</span><span class="now">' + money(x.sale) + '</span><span class="mg' + (x.margin != null && x.margin < MIN_MARGIN + 5 ? ' low' : '') + '">\u2212' + x.pct + '%' + (x.margin != null ? ' \u00b7 ' + x.margin + '% margin' : '') + '</span>'
-        : '<span class="now">' + money(x.reg) + '</span><span class="mg">full price</span>';
-      return '<label class="prow' + (off ? ' off' : '') + '"><input type="checkbox" data-id="' + esc(r.p.id) + '"' + (off ? '' : ' checked') + (r.on.length ? '' : ' disabled') + '>' + img +
-        '<div class="t">' + esc(r.p.title) + '<div class="h' + (warn && warn !== 'On sale now' ? ' warn' : '') + '">' + esc(hint) + (warn ? ' \u00b7 ' + esc(warn) : '') + '</div></div><div class="pr">' + pr + '</div></label>';
-    }).join('');
-    buttons(picked.length, rs.some(function (r) { return r.nowSale; }));
+    $('stats').innerHTML = st(on.length + ' of ' + rows.filter(function (x) { return !x.r.skip; }).length, 'styles on sale') + st(on.length ? Math.round(offSum / on.length) + '%' : '\u2014', 'average off') +
+      st(m0(sal), 'stock at sale prices (' + m0(full) + ' full)') + st(known ? m0(prof) : m0(prof) + '*', 'profit if it all sells' + (known ? '' : ' (* some costs missing)'));
+    var list = rows.filter(function (x) {
+      if (q && (x.it.p + ' ' + x.it.c + ' ' + x.it.type).toLowerCase().indexOf(q) < 0) return false;
+      if (show === 'sale') return x.r.sale != null;
+      if (show === 'full') return x.r.sale == null;
+      if (show === 'hand') return !!over[x.it.id];
+      return true;
+    }).sort(function (a, b) { return (b.r.sale != null) - (a.r.sale != null) || (b.r.pct || 0) - (a.r.pct || 0) || (a.it.p < b.it.p ? -1 : 1); });
+    if (!list.length) { $('list').innerHTML = '<div class="empty">No styles match.</div>'; }
+    else $('list').innerHTML = list.slice(0, limit).map(function (x) { return rowHtml(x.it, x.r); }).join('') +
+      (list.length > limit ? '<button class="btn more" id="morebtn">Show ' + Math.min(60, list.length - limit) + ' more of ' + (list.length - limit) + '</button>' : '');
+    $('start').disabled = !on.length;
   }
-  function buttons(n, anyOnSale) { $('start').disabled = !n; $('end').disabled = !anyOnSale; }
+  function rowHtml(it, r) {
+    var img = it.img ? '<img src="' + esc(it.img) + '" alt="">' : '<span class="ph"></span>';
+    var hint = [seasonLabel(it), it.onHand + ' left', sellThrough(it) + '% sold'].join(' \u00b7 ');
+    var pr = r.sale != null
+      ? '<span class="was">' + m2(it.price) + '</span><span class="now">' + m2(r.sale) + '</span><span class="mg' + (r.margin != null && r.margin < R.minMargin + 5 ? ' low' : '') + '">\u2212' + r.pct + '%' + (r.margin != null ? ' \u00b7 ' + r.margin + '% margin' : '') + '</span>'
+      : '<span class="now">' + m2(it.price) + '</span><span class="full">' + esc(r.skip || 'Full price') + '</span>';
+    var html = '<div class="prow' + (open === it.id ? ' open' : '') + (r.skip ? ' off' : '') + '" data-id="' + esc(it.id) + '">' + img +
+      '<div class="t">' + esc(it.p) + (it.c ? ' \u00b7 ' + esc(it.c) : '') + (r.hand ? '<span class="tag hand">By hand</span>' : '') + (it.onSaleNow ? '<span class="tag">On sale now</span>' : '') +
+      '<div class="h">' + esc(hint) + '</div></div><div class="pr">' + pr + '</div><span class="chev">\u203a</span></div>';
+    if (open === it.id) {
+      var o = over[it.id] || {}, sizes = it.vs.map(function (v) { return (v.size || 'One size') + ' ' + v.stock; }).join(' \u00b7 ');
+      var sug = r.sug && !r.sug.skip ? r.sug.pct : null;
+      html += '<div class="detail"><ul>' + (r.why || [r.skip]).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' +
+        '<div class="ctl"><span>Own %</span><input type="number" min="0" max="70" id="ownpct" value="' + esc(o.pct != null ? o.pct : '') + '" placeholder="' + esc(sug != null ? sug : '') + '">' +
+        '<span>or price $</span><input type="number" min="1" step="1" id="ownprice" value="' + esc(o.price != null ? o.price : '') + '" placeholder="' + esc(r.sale != null ? r.sale : '') + '">' +
+        '<button class="btn small primary" data-act="save">Save</button>' +
+        (Object.keys(o).length ? '<button class="btn small" data-act="reset">Use the suggestion</button>' : '') +
+        (o.off ? '' : '<button class="btn small" data-act="off">Keep off sale</button>') + '</div>' +
+        '<p class="sizes">Sizes in stock: ' + esc(sizes) + (it.cost ? ' \u00b7 cost ' + m2(it.cost) : ' \u00b7 no cost in Shopify') + ' \u00b7 ' + it.sold + ' sold since ' + esc(it.released || 'release') + '</p></div>';
+    }
+    return html;
+  }
+  function saveOver(id, val) {
+    if (val) over[id] = val; else delete over[id];
+    render();
+    if (!installId) return;
+    gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'sale_overrides', type: 'json', value: JSON.stringify(over)}]}).then(function (d) {
+      var e = d.metafieldsSet.userErrors[0]; if (e) throw new Error(e.message);
+    }).catch(function (e) { $('result').className = 'result end'; $('result').textContent = 'Couldn\'t save that change (' + ((e && e.message) || e) + ').'; });
+  }
 
-  // Practice: show the exact change list, send nothing.
+  $('list').addEventListener('click', function (e) {
+    if (e.target.id === 'morebtn') { limit += 60; render(); return; }
+    var act = e.target.getAttribute && e.target.getAttribute('data-act');
+    if (act && open) {
+      var by = '';
+      if (act === 'save') {
+        var p = $('ownpct').value.trim(), pr = $('ownprice').value.trim();
+        if (pr) saveOver(open, {price: Math.round(Number(pr) * 100) / 100, by: by, at: new Date().toISOString()});
+        else if (p) saveOver(open, {pct: Math.max(0, Math.min(R.maxOff, Number(p))), by: by, at: new Date().toISOString()});
+        else saveOver(open, null);
+      } else if (act === 'reset') saveOver(open, null);
+      else if (act === 'off') saveOver(open, {off: true, by: by, at: new Date().toISOString()});
+      return;
+    }
+    if (e.target.closest('.detail')) return;
+    var row = e.target.closest('.prow'); if (!row) return;
+    var id = row.getAttribute('data-id'); open = open === id ? null : id; render();
+  });
+  $('q').addEventListener('input', function () { limit = 60; render(); });
+  $('show').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; show = b.getAttribute('data-s'); limit = 60;
+    [].forEach.call($('show').children, function (x) { x.classList.toggle('on', x === b); }); render();
+  });
   $('start').addEventListener('click', function () {
-    var picked = rows().filter(function (r) { return !skip[r.p.id] && r.on.length; });
-    var sizes = picked.reduce(function (n, r) { return n + r.on.length; }, 0);
-    $('result').className = 'result'; $('result').innerHTML = '<b>Practice: nothing changed in Shopify.</b><br>For real, this would put ' + picked.length + (picked.length === 1 ? ' product' : ' products') +
-      ' (' + sizes + ' sizes) on sale: each size at its sale price, with the regular price shown crossed out. End sale would put every size back exactly.';
+    var on = items.map(function (it) { return {it: it, r: priceOf(it)}; }).filter(function (x) { return x.r.sale != null; });
+    var sizes = on.reduce(function (n, x) { return n + x.it.vs.length; }, 0);
+    $('result').className = 'result'; $('result').innerHTML = '<b>Practice: nothing changed in Shopify.</b><br>For real, this would start the ' + esc(sale.name) + ' on ' + on.length + ' styles (' + sizes + ' sizes): each size at its sale price, with the regular price crossed out. End sale would put every size back exactly.';
   });
   $('end').addEventListener('click', function () {
-    var onSale = products.filter(function (p) { return p.variants.nodes.some(function (v) { return Number(v.compareAtPrice) > Number(v.price); }); });
-    $('result').className = 'result end'; $('result').innerHTML = '<b>Practice: nothing changed in Shopify.</b><br>For real, this would end the sale on ' + onSale.length + (onSale.length === 1 ? ' product' : ' products') +
-      ' here that are on sale now: each size back to its regular price, crossed-out price removed.';
+    var now = items.filter(function (it) { return it.onSaleNow; });
+    $('result').className = 'result end'; $('result').innerHTML = '<b>Practice: nothing changed in Shopify.</b><br>For real, this would end the sale on the ' + now.length + ' styles on sale now: each size back to its regular price, crossed-out price removed.';
   });
 
-  $('list').addEventListener('change', function (e) { var id = e.target.getAttribute('data-id'); if (id) { skip[id] = !e.target.checked; render(); } });
-  $('pcts').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    [].forEach.call($('pcts').children, function (x) { x.classList.toggle('on', x === b); });
-    $('pct').value = b.getAttribute('data-p'); $('result').innerHTML = ''; render();
+  var ups = upcoming(); sale = ups[0];
+  $('sales').innerHTML = ups.map(function (s, i) { return '<button data-i="' + i + '"' + (i ? '' : ' class="on"') + '>' + esc(s.name.replace(' sale', '')) + ' ' + s.y + '</button>'; }).join('');
+  function info() { $('saleinfo').textContent = sale.name + ' starts ' + new Date(sale.date + 'T12:00:00').toLocaleDateString('en-CA', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'}) + '. Suggestions are worked out for that date.'; }
+  info();
+  $('sales').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; sale = ups[Number(b.getAttribute('data-i'))];
+    [].forEach.call($('sales').children, function (x) { x.classList.toggle('on', x === b); }); info(); if (items.length) render();
   });
-  $('pct').addEventListener('input', function () {
-    [].forEach.call($('pcts').children, function (x) { x.classList.toggle('on', x.getAttribute('data-p') === $('pct').value); });
-    $('result').innerHTML = ''; if (products.length) render();
-  });
-  $('round').addEventListener('change', function () { if (products.length) render(); });
-  $('pickmode').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return; mode = b.getAttribute('data-m');
-    [].forEach.call($('pickmode').children, function (x) { x.classList.toggle('on', x === b); });
-    $('coll').style.display = mode === 'coll' ? '' : 'none'; $('q').style.display = mode === 'search' ? '' : 'none';
-    if (mode === 'search') $('q').focus();
-  });
-  $('coll').addEventListener('change', function () { if ($('coll').value) loadColl($('coll').value); });
-  $('q').addEventListener('input', function () {
-    clearTimeout(timer); var v = $('q').value.trim();
-    if (v.length < 2) return;
-    timer = setTimeout(function () {
-      load(gql(SEARCH, {q: 'title:*' + v.replace(/["\\]/g, '') + '*'}).then(function (d) { return d.products.nodes; }));
-    }, 400);
-  });
-
-  if (typeof window.shopify !== 'undefined') {
-    gql(COLLS).then(function (d) {
-      $('coll').innerHTML = '<option value="">Pick a collection</option>' + d.collections.nodes.map(function (c) {
-        return '<option value="' + esc(c.id) + '">' + esc(c.title) + (c.productsCount ? ' (' + c.productsCount.count + ')' : '') + '</option>';
-      }).join('');
-    }, function (e) { $('coll').innerHTML = '<option value="">Couldn\'t load collections</option>'; });
-  }
+  if (typeof window.shopify !== 'undefined') loadAll().catch(function (e) { $('list').innerHTML = '<div class="empty">Couldn\'t load the styles (' + esc((e && e.message) || e) + ').</div>'; });
 })();
 </script>
 </body></html>
