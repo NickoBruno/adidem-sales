@@ -1009,7 +1009,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     if (!st) { $('schinfo').textContent = 'Not running yet. Once it\'s set up, sales start and end on their own every 15 minutes, even with this page closed.'; return; }
     var ago = Math.round((Date.now() - new Date(st.lastRun)) / 6e4), when = function (iso) { return new Date(iso).toLocaleString('en-CA', {timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); };
     $('schinfo').innerHTML = (st.live ? '<b style="color:var(--ok)">Live.</b> ' : '<b>Practice.</b> ') + 'Last checked ' + (ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : when(st.lastRun)) + (ago > 60 ? ' <span style="color:var(--warn)">(late: check GitHub Actions)</span>' : '') + '.' +
-      (st.live ? '' : ' It works out what it would do; nothing changes in Shopify.');
+      (st.live ? '' : ' It works out what it would do; nothing changes in Shopify.') +
+      (st.canWrite ? ' Permission to change prices: <b style="color:var(--ok)">yes</b>.' : ' Permission to change prices: <b>not yet</b>.');
     $('schbody').innerHTML = (st.next && st.next.length ? '<b>Coming up</b><ul>' + st.next.map(function (n) { return '<li>' + esc(n.name) + ' ' + (n.what === 'start' ? 'starts' : 'ends') + ' ' + esc(when(n.at)) + ' \u00b7 ' + n.styles + ' style' + (n.styles === 1 ? '' : 's') + '</li>'; }).join('') + '</ul>' : '<p class="rules">Nothing scheduled. Agree prices for a sale, or set an everyday sale, and it shows here.</p>') +
       (st.log && st.log.length ? '<b>Last runs</b><ul>' + st.log.slice(-5).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '');
   }
