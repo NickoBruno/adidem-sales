@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="shopify-api-key" content="cb8b4801fe8656ac70d51ff2fcdab6db">
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+<title>Sales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+/* Adidem OS design system (docs/design-system.md, Team home tokens). */
+:root {
+  --bg: #f6f4f0; --panel: #ffffff; --fill: rgba(28, 26, 23, .055); --ink: #1c1a17;
+  --muted: rgba(28, 26, 23, .58); --faint: rgba(28, 26, 23, .26); --line: rgba(28, 26, 23, .09);
+  --ok: #2f7a57; --warn: #b07219; --bad: #b8432f;
+  --ok-soft: rgba(47, 122, 87, .09); --warn-soft: rgba(176, 114, 25, .09); --bad-soft: rgba(184, 67, 47, .09);
+  --font-title: 'Newsreader', Georgia, serif; --font-body: 'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121110; --panel: #1c1b19; --fill: rgba(243, 240, 234, .07); --ink: #f3f0ea; --muted: rgba(243, 240, 234, .58);
+    --faint: rgba(243, 240, 234, .26); --line: rgba(243, 240, 234, .09); --ok: #6cc196; --warn: #e0a84e; --bad: #e57a66;
+    --ok-soft: rgba(108, 193, 150, .1); --warn-soft: rgba(224, 168, 78, .1); --bad-soft: rgba(229, 122, 102, .1); }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.4;
+  letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 640px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+h1 { font-family: var(--font-title); font-weight: 400; font-size: 40px; line-height: 46px; margin: 0; letter-spacing: -0.01em; }
+.how { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 22px; }
+.how span { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 6px; border-radius: 999px; background: var(--fill); font-size: 13px; color: var(--muted); }
+.how b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 11px; font-weight: 600; }
+input { width: 100%; height: 64px; padding: 0 20px; border: 0; border-radius: 16px; background: var(--panel); color: var(--ink);
+  font: 500 20px/1 var(--font-body); outline: none; box-shadow: 0 0 0 1px var(--line); transition: box-shadow .15s; }
+input:focus { box-shadow: 0 0 0 2px var(--ink); }
+input::placeholder { color: var(--faint); }
+#msg { display: flex; align-items: center; gap: 8px; min-height: 20px; margin: 14px 2px 0; font-size: 13px; color: var(--muted); }
+#msg:empty { display: none; }
+#msg::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: none; }
+#msg.bad { color: var(--bad); } #msg.bad::before { background: var(--bad); }
+#msg.ok { color: var(--ok); } #msg.ok::before { background: var(--ok); }
+#card { display: none; margin: 14px 0 0; padding: 18px; border-radius: 16px; background: var(--panel); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.num { font-family: var(--font-title); font-size: 26px; line-height: 32px; }
+.meta { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--warn); }
+.state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.state.ok { color: var(--ok); } .state.bad { color: var(--bad); }
+.who { margin: 16px 0 0; padding: 16px 0; border-top: 0.5px solid var(--line); border-bottom: 0.5px solid var(--line); }
+.lbl { font-size: 12px; color: var(--muted); margin: 0 0 2px; }
+.nm { font-size: 26px; line-height: 32px; font-weight: 500; letter-spacing: -0.015em; }
+.contact { margin: 2px 0 0; font-size: 13px; color: var(--muted); word-break: break-word; }
+.who.small { font-size: 12px; color: var(--muted); }
+.items { padding: 4px 0; }
+.it { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.it + .it { border-top: 0.5px solid var(--line); }
+.it img, .it .ph { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--fill); flex: none; }
+.it .t { flex: 1; min-width: 0; font-size: 14.5px; line-height: 20px; font-weight: 500; }
+.it .h { font-size: 12px; font-weight: 400; color: var(--muted); }
+.it .q { font-size: 14.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.note { margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--fill); font-size: 13px; }
+.step { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 14px 16px; border-radius: 12px;
+  background: var(--warn-soft); color: var(--ink); font-size: 17px; line-height: 24px; font-weight: 500; }
+.step::before { content: ''; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: var(--warn); flex: none; }
+.step.ok { background: var(--ok-soft); } .step.ok::before { background: var(--ok); }
+.step.bad { background: var(--bad-soft); } .step.bad::before { background: var(--bad); }
+.step .ok, .step .bad { color: inherit; }
+.step .big { font-size: 20px; }
+.foot { display: flex; justify-content: flex-end; margin: 14px 0 0; }
+.pill { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--fill); color: var(--ink);
+  font-size: 13px; font-weight: 500; text-decoration: none; }
+.pill::after { content: '\203A'; margin-left: 6px; color: var(--muted); }
+.small { font-size: 12px; color: var(--muted); }
+.bad { color: var(--bad); } .ok { color: var(--ok); }
+a { color: inherit; }
+#wait { margin: 22px 0 0; }
+.sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 10px; }
+h2 { font-family: var(--font-title); font-weight: 400; font-size: 26px; line-height: 32px; margin: 0; }
+.count { font-size: 12px; color: var(--muted); }
+#find { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--fill); box-shadow: none; font: 400 16px/1 var(--font-body); margin: 0 0 10px; }
+#find:focus { box-shadow: 0 0 0 2px var(--ink); background: var(--panel); }
+.list { background: var(--panel); border-radius: 16px; padding: 0 18px; }
+.row { display: flex; align-items: center; gap: 14px; padding: 12px 0; cursor: pointer; }
+.row + .row { border-top: 0.5px solid var(--line); }
+.row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.row .dot.old { background: var(--warn); }
+.row .t { flex: 1; min-width: 0; font-size: 14.5px; line-height: 20px; font-weight: 500; }
+.row .h { font-size: 12px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row .h.old { color: var(--warn); }
+.row .chev { color: var(--faint); font-size: 18px; }
+.row:hover .t { text-decoration: underline; text-underline-offset: 2px; }
+.empty { padding: 16px 0; font-size: 13px; color: var(--muted); }
+#wnote { margin: 8px 2px 0; }
+@media (max-width: 420px) { h1 { font-size: 32px; line-height: 38px; } #card { padding: 16px; } .nm { font-size: 22px; line-height: 28px; } }
+
+.banner { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 22px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); font-size: 13px; line-height: 18px; }
+.banner::before { content: ''; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--warn); flex: none; }
+.panel { background: var(--panel); border-radius: 16px; padding: 18px; margin: 0 0 14px; }
+h3 { font-size: 15px; line-height: 20px; font-weight: 600; margin: 0 0 12px; }
+.seg { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--fill); gap: 2px; flex-wrap: wrap; }
+.seg button { height: 26px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: 500 12px var(--font-body); cursor: pointer; }
+.seg button.on { background: var(--ink); color: var(--bg); }
+select, .field { width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font: 400 16px var(--font-body); box-shadow: none; outline: none; margin: 12px 0 0; }
+.field:focus, select:focus { box-shadow: 0 0 0 2px var(--ink); }
+.offrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.offrow input[type=number] { width: 84px; height: 30px; margin: 0; padding: 0 10px; border-radius: 999px; font-size: 14px; box-shadow: 0 0 0 1px var(--line); }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.rules { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin: 0 0 6px; }
+.stat b { display: block; font-size: 20px; line-height: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.prow { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.prow + .prow { border-top: 0.5px solid var(--line); }
+.prow input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ink); box-shadow: none; }
+.prow img, .prow .ph { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--fill); flex: none; }
+.prow .t { flex: 1; min-width: 0; font-size: 14.5px; line-height: 20px; font-weight: 500; }
+.prow .h { font-size: 12px; font-weight: 400; color: var(--muted); }
+.prow .h.warn { color: var(--warn); }
+.prow .pr { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prow .was { font-size: 12px; color: var(--muted); text-decoration: line-through; margin-right: 6px; }
+.prow .now { font-size: 14.5px; font-weight: 500; }
+.prow .mg { display: block; font-size: 12px; color: var(--muted); }
+.prow .mg.low { color: var(--warn); }
+.prow.off .t, .prow.off .pr { opacity: .45; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin: 14px 0 0; }
+.btn { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: 500 13px var(--font-body); cursor: pointer; }
+.btn.primary { background: var(--ink); color: var(--bg); }
+.btn:disabled { opacity: .4; cursor: default; }
+.result { margin: 14px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--ok-soft); font-size: 14px; line-height: 20px; }
+.result.end { background: var(--fill); }
+.empty { padding: 14px 0; font-size: 13px; color: var(--muted); }
+s-app-nav { display: none; }
+</style></head>
+<body>
+<!-- Adidem Sales (Nicko, 14 Dec 2026): a Disco-style sale tool inside Shopify admin (Apps -> Adidem Sales), its own app since 14 Dec.
+     PRACTICE ONLY for now: it reads products and shows exactly what a sale would set (each size's sale price, the regular price
+     crossed out as compare-at), but Start and End send nothing. Turning it on later needs the app's write_products scope and
+     Nicko's go-ahead. Boxing Day 2026 runs from the Sale prices tab in Adidem OS (inventory/index.html), not here.
+     Same rules as that tab: round to $5, hold at 35% lowest margin, at most 70% off.
+     Source of truth: onlymoeen/Adidem-OS shopify-sales/index.html; hosted on GitHub Pages (NickoBruno/adidem-sales). -->
+<div class="wrap">
+<h1>Sales</h1>
+<div class="banner"><div><b>Practice mode.</b> Start and End show exactly what would change, but nothing is sent to Shopify. Use the Sale prices tab in Adidem OS for Boxing Day.</div></div>
+
+<div class="panel">
+  <h3>1. What goes on sale</h3>
+  <div class="seg" id="pickmode"><button class="on" data-m="coll">A collection</button><button data-m="search">Search products</button></div>
+  <select id="coll"><option value="">Loading collections...</option></select>
+  <input class="field" id="q" type="search" placeholder="Product name, e.g. sweatpants" style="display:none" autocomplete="off">
+</div>
+
+<div class="panel">
+  <h3>2. How much off</h3>
+  <div class="offrow">
+    <div class="seg" id="pcts"><button data-p="20">20%</button><button class="on" data-p="30">30%</button><button data-p="40">40%</button><button data-p="50">50%</button></div>
+    <input type="number" id="pct" min="1" max="70" value="30" aria-label="Percent off"><span class="check">% off</span>
+    <label class="check"><input type="checkbox" id="round" checked style="width:16px;height:16px;margin:0;box-shadow:none;accent-color:var(--ink)">Round to $5</label>
+  </div>
+  <p class="rules">Off the regular price. Never below a 35% margin (when the cost is in Shopify) and never more than 70% off.</p>
+</div>
+
+<div class="panel">
+  <h3>3. Check the prices</h3>
+  <div id="stats" class="stats"></div>
+  <div id="list"><div class="empty">Pick a collection or search for products.</div></div>
+  <div class="actions">
+    <button class="btn" id="end" disabled>End sale</button>
+    <button class="btn primary" id="start" disabled>Start sale (practice)</button>
+  </div>
+  <div id="result"></div>
+</div>
+</div>
+<script>
+(function () {
+  var MIN_MARGIN = 35, MAX_OFF = 70, STEP = 5;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
+  var money = function (n) { return n == null ? '' : Number(n).toLocaleString('en-CA', {style: 'currency', currency: 'CAD', minimumFractionDigits: n % 1 ? 2 : 0}); };
+  var products = [], skip = {}, mode = 'coll', timer = null, extraOk = true;
+  if (typeof window.shopify === 'undefined') $('list').innerHTML = '<div class="empty">Open this from Shopify admin: Apps -> Adidem Sales.</div>';
+
+  function gql(query, variables) {
+    return fetch('shopify:admin/api/graphql.json', {method: 'POST', body: JSON.stringify({query: query, variables: variables || {}})})
+      .then(function (r) { return r.json(); })
+      .then(function (res) { if (res && res.errors && res.errors.length) throw new Error(res.errors[0].message); return res.data; });
+  }
+  var P = 'id title status featuredMedia { preview { image { url(transform: {maxWidth: 120}) } } } variants(first: 60) { nodes { id title price compareAtPrice } }';
+  var COLLS = '{ collections(first: 150, sortKey: TITLE) { nodes { id title productsCount { count } } } }';
+  var IN_COLL = 'query($id: ID!, $after: String) { collection(id: $id) { products(first: 50, after: $after) { pageInfo { hasNextPage endCursor } nodes { ' + P + ' } } } }';
+  var SEARCH = 'query($q: String!) { products(first: 40, query: $q, sortKey: TITLE) { nodes { ' + P + ' } } }';
+  // Cost and stock come separately: if the app can't read them, prices still work (profit just shows "?").
+  var EXTRA = 'query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id inventoryQuantity inventoryItem { unitCost { amount } } } } }';
+
+  function addExtra(list) {
+    var ids = [];
+    list.forEach(function (p) { p.variants.nodes.forEach(function (v) { ids.push(v.id); }); });
+    var chunks = [];
+    for (var i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+    return Promise.all(chunks.map(function (c) { return gql(EXTRA, {ids: c}); })).then(function (rs) {
+      var by = {};
+      rs.forEach(function (d) { (d.nodes || []).forEach(function (n) { if (n && n.id) by[n.id] = n; }); });
+      list.forEach(function (p) { p.variants.nodes.forEach(function (v) { var x = by[v.id]; if (x) { v.stock = x.inventoryQuantity; v.cost = x.inventoryItem && x.inventoryItem.unitCost ? Number(x.inventoryItem.unitCost.amount) : null; } }); });
+      extraOk = true;
+    }, function () { extraOk = false; });
+  }
+
+  function load(promise) {
+    $('list').innerHTML = '<div class="empty">Loading products\u2026</div>'; $('stats').innerHTML = ''; $('result').innerHTML = '';
+    promise.then(function (list) {
+      products = list.filter(function (p) { return p.status === 'ACTIVE'; }); skip = {};
+      return addExtra(products);
+    }).then(render, function (e) { $('list').innerHTML = '<div class="empty">Couldn\'t load products (' + esc((e && e.message) || e) + ').</div>'; });
+  }
+  function loadColl(id) {
+    var all = [];
+    function page(after) {
+      return gql(IN_COLL, {id: id, after: after || null}).then(function (d) {
+        var pr = d.collection.products; all = all.concat(pr.nodes);
+        return pr.pageInfo.hasNextPage && all.length < 400 ? page(pr.pageInfo.endCursor) : all;
+      });
+    }
+    load(page());
+  }
+
+  // Each size: regular = the higher of price and compare-at; sale = regular less the %, rounded to $5,
+  // held at the 35% margin floor when the cost is known, never more than 70% off.
+  function priceFor(v, pct, round) {
+    var reg = Math.max(Number(v.price) || 0, Number(v.compareAtPrice) || 0);
+    var p = Math.min(Math.max(pct, 1), MAX_OFF);
+    var sale = reg * (1 - p / 100), held = false;
+    if (round) sale = Math.round(sale / STEP) * STEP;
+    sale = Math.max(Math.round(sale * 100) / 100, 0.01);
+    if (v.cost) {
+      var floor = v.cost / (1 - MIN_MARGIN / 100);
+      floor = round ? Math.ceil(floor / STEP) * STEP : Math.ceil(floor * 100) / 100;
+      if (sale < floor) { sale = floor; held = true; }
+    }
+    if (sale >= reg) return {reg: reg, sale: null, held: held};
+    return {reg: reg, sale: sale, held: held, pct: Math.round((1 - sale / reg) * 100), margin: v.cost ? Math.round((1 - v.cost / sale) * 100) : null};
+  }
+  function rows() {
+    var pct = Number($('pct').value) || 0, round = $('round').checked;
+    return products.map(function (p) {
+      var vs = p.variants.nodes.map(function (v) { return {v: v, r: priceFor(v, pct, round)}; });
+      var on = vs.filter(function (x) { return x.r.sale != null; });
+      var first = on[0] || vs[0];
+      var nowSale = p.variants.nodes.some(function (v) { return Number(v.compareAtPrice) > Number(v.price); });
+      var stock = p.variants.nodes.reduce(function (n, v) { return n + (v.stock > 0 ? v.stock : 0); }, 0);
+      return {p: p, vs: vs, on: on, first: first, nowSale: nowSale, stock: stock, held: on.some(function (x) { return x.r.held; })};
+    });
+  }
+
+  function render() {
+    var rs = rows();
+    if (!rs.length) { $('list').innerHTML = '<div class="empty">No active products here.</div>'; $('stats').innerHTML = ''; buttons(0); return; }
+    var picked = rs.filter(function (r) { return !skip[r.p.id] && r.on.length; });
+    var sizes = 0, full = 0, sale = 0, profit = 0, costKnown = true;
+    picked.forEach(function (r) { r.on.forEach(function (x) {
+      var n = x.v.stock > 0 ? x.v.stock : 0; sizes++;
+      full += x.r.reg * n; sale += x.r.sale * n;
+      if (x.v.cost != null) profit += (x.r.sale - x.v.cost) * n; else costKnown = false;
+    }); });
+    var st = function (b, s) { return '<div class="stat"><b>' + b + '</b><span>' + s + '</span></div>'; };
+    $('stats').innerHTML = st(picked.length, picked.length === 1 ? 'product on sale' : 'products on sale') + st(sizes, 'sizes changed') +
+      (extraOk ? st(money(Math.round(sale)), 'stock at sale prices (' + money(Math.round(full)) + ' full)') + st(costKnown ? money(Math.round(profit)) : '?', 'profit if it all sells') : '');
+    $('list').innerHTML = rs.map(function (r) {
+      var x = r.first.r, off = skip[r.p.id] || !r.on.length;
+      var fi = r.p.featuredMedia && r.p.featuredMedia.preview && r.p.featuredMedia.preview.image; var img = fi ? '<img src="' + esc(fi.url) + '" alt="">' : '<span class="ph"></span>';
+      var hint = [r.vs.length + (r.vs.length === 1 ? ' size' : ' sizes'), extraOk ? r.stock + ' in stock' : ''].filter(Boolean).join(' \u00b7 ');
+      var warn = !r.on.length ? 'Already at or below this price' : r.held ? 'Held at the 35% margin' : r.nowSale ? 'On sale now' : '';
+      var pr = x.sale != null
+        ? '<span class="was">' + money(x.reg) + '</span><span class="now">' + money(x.sale) + '</span><span class="mg' + (x.margin != null && x.margin < MIN_MARGIN + 5 ? ' low' : '') + '">\u2212' + x.pct + '%' + (x.margin != null ? ' \u00b7 ' + x.margin + '% margin' : '') + '</span>'
+        : '<span class="now">' + money(x.reg) + '</span><span class="mg">full price</span>';
+      return '<label class="prow' + (off ? ' off' : '') + '"><input type="checkbox" data-id="' + esc(r.p.id) + '"' + (off ? '' : ' checked') + (r.on.length ? '' : ' disabled') + '>' + img +
+        '<div class="t">' + esc(r.p.title) + '<div class="h' + (warn && warn !== 'On sale now' ? ' warn' : '') + '">' + esc(hint) + (warn ? ' \u00b7 ' + esc(warn) : '') + '</div></div><div class="pr">' + pr + '</div></label>';
+    }).join('');
+    buttons(picked.length, rs.some(function (r) { return r.nowSale; }));
+  }
+  function buttons(n, anyOnSale) { $('start').disabled = !n; $('end').disabled = !anyOnSale; }
+
+  // Practice: show the exact change list, send nothing.
+  $('start').addEventListener('click', function () {
+    var picked = rows().filter(function (r) { return !skip[r.p.id] && r.on.length; });
+    var sizes = picked.reduce(function (n, r) { return n + r.on.length; }, 0);
+    $('result').className = 'result'; $('result').innerHTML = '<b>Practice: nothing changed in Shopify.</b><br>For real, this would put ' + picked.length + (picked.length === 1 ? ' product' : ' products') +
+      ' (' + sizes + ' sizes) on sale: each size at its sale price, with the regular price shown crossed out. End sale would put every size back exactly.';
+  });
+  $('end').addEventListener('click', function () {
+    var onSale = products.filter(function (p) { return p.variants.nodes.some(function (v) { return Number(v.compareAtPrice) > Number(v.price); }); });
+    $('result').className = 'result end'; $('result').innerHTML = '<b>Practice: nothing changed in Shopify.</b><br>For real, this would end the sale on ' + onSale.length + (onSale.length === 1 ? ' product' : ' products') +
+      ' here that are on sale now: each size back to its regular price, crossed-out price removed.';
+  });
+
+  $('list').addEventListener('change', function (e) { var id = e.target.getAttribute('data-id'); if (id) { skip[id] = !e.target.checked; render(); } });
+  $('pcts').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    [].forEach.call($('pcts').children, function (x) { x.classList.toggle('on', x === b); });
+    $('pct').value = b.getAttribute('data-p'); $('result').innerHTML = ''; render();
+  });
+  $('pct').addEventListener('input', function () {
+    [].forEach.call($('pcts').children, function (x) { x.classList.toggle('on', x.getAttribute('data-p') === $('pct').value); });
+    $('result').innerHTML = ''; if (products.length) render();
+  });
+  $('round').addEventListener('change', function () { if (products.length) render(); });
+  $('pickmode').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; mode = b.getAttribute('data-m');
+    [].forEach.call($('pickmode').children, function (x) { x.classList.toggle('on', x === b); });
+    $('coll').style.display = mode === 'coll' ? '' : 'none'; $('q').style.display = mode === 'search' ? '' : 'none';
+    if (mode === 'search') $('q').focus();
+  });
+  $('coll').addEventListener('change', function () { if ($('coll').value) loadColl($('coll').value); });
+  $('q').addEventListener('input', function () {
+    clearTimeout(timer); var v = $('q').value.trim();
+    if (v.length < 2) return;
+    timer = setTimeout(function () {
+      load(gql(SEARCH, {q: 'title:*' + v.replace(/["\\]/g, '') + '*'}).then(function (d) { return d.products.nodes; }));
+    }, 400);
+  });
+
+  if (typeof window.shopify !== 'undefined') {
+    gql(COLLS).then(function (d) {
+      $('coll').innerHTML = '<option value="">Pick a collection</option>' + d.collections.nodes.map(function (c) {
+        return '<option value="' + esc(c.id) + '">' + esc(c.title) + (c.productsCount ? ' (' + c.productsCount.count + ')' : '') + '</option>';
+      }).join('');
+    }, function (e) { $('coll').innerHTML = '<option value="">Couldn\'t load collections</option>'; });
+  }
+})();
+</script>
+</body></html>
