@@ -147,6 +147,22 @@ s-app-nav { display: none; }
 .prow .pr .full { display: block; font-size: 12px; color: var(--muted); }
 .more { display: block; margin: 12px auto 0; }
 .tabs { margin: 0 0 18px; }
+.wrow { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+.wrow:last-child { border-bottom: 0; }
+.wrow .dot { flex: 0 0 8px; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--warn); }
+.wrow .dot.bad { background: var(--bad); }
+.wrow b { font-weight: 500; color: var(--ink); }
+.wrow p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.rtab { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 18px; }
+.rtab th { text-align: right; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 6px 0 6px 10px; border-bottom: 1px solid var(--line); }
+.rtab td { text-align: right; padding: 8px 0 8px 10px; border-bottom: 1px solid var(--line); }
+.rtab th:first-child, .rtab td:first-child { text-align: left; padding-left: 0; }
+.rtab td.n { color: var(--muted); }
+.rh { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 18px 0 2px; }
+.vs { font-size: 12px; } .vs.up { color: var(--ok); } .vs.dn { color: var(--bad); }
+.scl { font-size: 13px; margin: 10px 0 0; }
+.scl b { font-weight: 500; }
+.scl ul { margin: 4px 0 8px; padding-left: 18px; color: var(--muted); font-size: 12px; }
 .setrow { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .setrow b { font-size: 14px; font-weight: 600; }
 .setrow p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
@@ -217,8 +233,8 @@ s-app-nav { display: none; }
      Source of truth: onlymoeen/Adidem-OS shopify-sales/index.html; hosted on GitHub Pages (NickoBruno/adidem-sales). -->
 <div class="wrap">
 <h1>Sales</h1>
-<div class="seg tabs" id="tabs"><button class="on" data-t="events">Sale events</button><button data-t="every">Everyday sales</button></div>
-<div class="banner"><div><b>Practice mode.</b> Prices here are suggestions and your own changes; Start and End send nothing to Shopify. Use the Sale prices tab in Adidem OS for Boxing Day.</div></div>
+<div class="seg tabs" id="tabs"><button class="on" data-t="events">Sale events</button><button data-t="every">Everyday sales</button><button data-t="results">Results</button></div>
+<div class="banner"><div><b>Practice mode.</b> Prices here are suggestions and your own changes; Start and End send nothing to Shopify. Boxing Day 2026 runs from the Sale prices tab in Adidem OS; after that, sales run from here.</div></div>
 
 <div id="tab-events">
 <div class="panel">
@@ -245,6 +261,10 @@ s-app-nav { display: none; }
 </div>
 
 <div id="tab-every" style="display:none">
+<div class="panel" id="warnpanel" style="display:none">
+  <h3>Needs a look <span class="count" id="wcount2"></span></h3>
+  <div id="warns"></div>
+</div>
 <div class="panel">
   <h3>Put a style on sale</h3>
   <p class="sub">Any time of year, outside the sale events.</p>
@@ -264,12 +284,29 @@ s-app-nav { display: none; }
 </div>
 </div>
 
+<div id="tab-results" style="display:none">
+<div class="panel">
+  <h3>Which sale</h3>
+  <div class="seg" id="rpick"></div>
+  <p class="rules" id="rinfo"></p>
+</div>
+<div class="panel">
+  <div id="rstats" class="stats"></div>
+  <div id="rbody"><div class="empty">Pick a sale above.</div></div>
+  <p class="rules">From Shopify's sales reports: net sales are after discounts and returns. Profit = net sales minus cost per item for the pieces sold; styles with no cost in Shopify are left out of profit and margin.</p>
+</div>
+</div>
+
 <div class="panel">
   <h3>Settings</h3>
   <div class="setrow">
     <div><b>Discount code blocking</b><p>Block discount codes on sale products. Codes still work on full-price items in the same cart.</p></div>
     <label class="sw"><span id="blockst">Off</span><input type="checkbox" id="block"><i></i></label>
   </div>
+  <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
+    <div><b>Sale collection</b><p id="scinfo">Checking the store's sale collection...</p></div>
+  </div>
+  <div id="scbody"></div>
   <p class="rules" id="blocknote">Practice: saved here only. For real, every discount code will be set to apply only to a "Full price" collection (items with no crossed-out price), so codes never stack on sale prices.</p>
 </div>
 </div>
@@ -403,6 +440,9 @@ s-app-nav { display: none; }
     var by = {}; items.forEach(function (it) { (by[it.type || 'Other'] = by[it.type || 'Other'] || []).push(it.price); });
     med = {}; Object.keys(by).forEach(function (t) { var v = by[t].filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; }); if (v.length >= 3) med[t] = v[Math.floor(v.length / 2)]; });
     renderEvery();
+    rOpts = rOptions(); $('rpick').innerHTML = rOpts.map(function (o, i) { return '<button data-i="' + i + '"' + (i ? '' : ' class="on"') + '>' + esc(o.name) + (o.live ? ' (live)' : '') + '</button>'; }).join('');
+    if ($('tab-results').style.display !== 'none') loadResults(0);
+    checkSaleColl();
     if (soldErr) $('saleinfo').textContent = 'Sales history isn\'t available to this app yet, so sell-through counts as 0% (' + soldErr.slice(0, 120) + ').';
     render();
   }
@@ -617,7 +657,35 @@ s-app-nav { display: none; }
     }).join('') : '<div class="empty">Nothing has a crossed-out price on the store right now.</div>';
     renderPick();
     [].forEach.call(document.querySelectorAll('.ed'), updEd);
+    renderWarns();
   }
+  // ---- Needs a look: clashes, sales that should have ended, long-running sales, thin margins ----
+  function renderWarns() {
+    var today = ymd(new Date()), ev = ups[0], evEnd = addDays(ev.date, ev.k === 'bf' ? 3 : 4), out = [];
+    var evSale = sale; sale = ev;
+    oneoff.forEach(function (o) {
+      var it = byId(o.id); if (!it) return; var nm = it.p + (it.c ? ' \u00b7 ' + it.c : '');
+      if (o.start <= evEnd && (!o.end || o.end >= ev.date) && priceOf(it).sale != null)
+        out.push({id: it.id, bad: false, t: nm, d: 'In the ' + ev.name + ' (' + fmtD(ev.date) + ') and an everyday sale (' + (o.end ? 'until ' + fmtD(o.end) : 'no end date') + '). The event price wins on the day; end the everyday sale before it or keep it off the event.'});
+      if (o.end && o.end < today && it.onSaleNow) out.push({id: it.id, bad: true, t: nm, d: 'Everyday sale ended ' + fmtD(o.end) + ' but it still has a crossed-out price in Shopify.'});
+      var days = Math.round((new Date(today) - new Date(o.start)) / 864e5);
+      if (days > 30 && (!o.end || o.end >= today)) out.push({id: it.id, bad: false, t: nm, d: 'On sale for ' + days + ' days' + (o.end ? '' : ' with no end date') + '. Long sales teach customers to wait.'});
+    });
+    sale = evSale;
+    items.forEach(function (it) {
+      if (!it.onSaleNow || !it.cost) return;
+      var v = it.vs.filter(function (z) { return z.ca != null && z.ca > z.price; }).reduce(function (a, b) { return b.price < a.price ? b : a; });
+      var mg = Math.round((1 - it.cost / v.price) * 100), nm = it.p + (it.c ? ' \u00b7 ' + it.c : '');
+      if (mg < R.minMargin) out.push({id: it.id, bad: true, t: nm, d: 'On sale at ' + m2(v.price) + ': ' + mg + '% margin, under the ' + R.minMargin + '% lowest (cost ' + m2(it.cost) + ').'});
+      else if (mg < R.minMargin + 5) out.push({id: it.id, bad: false, t: nm, d: 'On sale at ' + m2(v.price) + ': ' + mg + '% margin, close to the ' + R.minMargin + '% lowest.'});
+    });
+    out.sort(function (a, b) { return b.bad - a.bad; });
+    $('warnpanel').style.display = out.length ? '' : 'none';
+    $('wcount2').textContent = out.length ? '\u00b7 ' + out.length : '';
+    $('warns').innerHTML = out.slice(0, 30).map(function (w) { return '<div class="wrow" data-wid="' + esc(w.id) + '"><span class="dot' + (w.bad ? ' bad' : '') + '"></span><div><b>' + esc(w.t) + '</b><p>' + esc(w.d) + '</p></div></div>'; }).join('') +
+      (out.length > 30 ? '<p class="rules">And ' + (out.length - 30) + ' more.</p>' : '');
+  }
+  function addDays(d, n) { var x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return ymd(x); }
   function nowRow(it) {
       var on = it.vs.filter(function (v) { return v.ca != null && v.ca > v.price; }), v = on[0];
       var pct = Math.round((1 - v.price / v.ca) * 100), margin = it.cost ? Math.round((1 - it.cost / v.price) * 100) : null;
@@ -672,6 +740,9 @@ s-app-nav { display: none; }
       }
       return;
     }
+    var wr = e.target.closest('.wrow');
+    if (wr) { var wid = wr.getAttribute('data-wid'), wit = byId(wid); closeEd(); if (wit && wit.onSaleNow) { nedit = wid; ncat = ''; } else picking = wid; renderEvery();
+      var tgt = document.querySelector('.ed'); if (tgt) tgt.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
     var chip = e.target.closest('.chip');
     if (chip) { ncat = chip.getAttribute('data-cat'); nedit = null; renderEvery(); return; }
     var rm = e.target.getAttribute && e.target.getAttribute('data-rm');
@@ -687,8 +758,82 @@ s-app-nav { display: none; }
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; var t = b.getAttribute('data-t');
     [].forEach.call($('tabs').children, function (x) { x.classList.toggle('on', x === b); });
-    $('tab-events').style.display = t === 'events' ? '' : 'none'; $('tab-every').style.display = t === 'every' ? '' : 'none';
+    $('tab-events').style.display = t === 'events' ? '' : 'none'; $('tab-every').style.display = t === 'every' ? '' : 'none'; $('tab-results').style.display = t === 'results' ? '' : 'none';
+    if (t === 'results' && items.length && !rDone) loadResults(rSel);
   });
+
+  // ---- Results: what each sale sold (ShopifyQL, net of discounts and returns) ----
+  var rDone = false, rSel = 0, rOpts = [];
+  function rOptions() {
+    var today = ymd(new Date()), y0 = new Date().getFullYear(), out = [];
+    for (var y = y0; y >= y0 - 2; y--) SALES.forEach(function (sl) { var d = saleDate(sl[0], y); var e = addDays(d, sl[0] === 'bf' ? 3 : 4); if (d <= today) out.push({k: sl[0], y: y, from: d, to: e > today ? today : e, name: sl[1].replace(' sale', '') + ' ' + y, live: e >= today}); });
+    out.sort(function (a, b) { return a.from < b.from ? 1 : -1; });
+    out = out.slice(0, 4);
+    out.push({k: 'every', from: addDays(today, -30), to: today, name: 'Everyday, last 30 days', onlyNow: true});
+    return out;
+  }
+  function sqlSold(from, to) {
+    return gql('query { shopifyqlQuery(query: "FROM sales SHOW net_items_sold, net_sales GROUP BY product_variant_id SINCE ' + from + ' UNTIL ' + to + ' LIMIT 10000") { tableData { rows } parseErrors } }').then(function (d) {
+      var q = d.shopifyqlQuery || {}; if (q.parseErrors && q.parseErrors.length) throw new Error(q.parseErrors[0]);
+      return (q.tableData && q.tableData.rows) || [];
+    });
+  }
+  function rSum(rows, onlyNow) {
+    var vmap = {}; items.forEach(function (it) { it.vs.forEach(function (v) { vmap[v.id.split('/').pop()] = {it: it, v: v}; }); });
+    var tot = {units: 0, net: 0, cost: 0, costNet: 0, styles: {}, cats: {}};
+    rows.forEach(function (r) {
+      var m = vmap[String(r.product_variant_id)], u = Number(r.net_items_sold) || 0, n = Number(r.net_sales) || 0; if (!u && !n) return;
+      if (onlyNow && !(m && m.v.ca != null && m.v.ca > m.v.price)) return;
+      var it = m ? m.it : null, key = it ? it.id : 'x', cat = it ? (it.type || 'Other') : 'Not in the store anymore';
+      tot.units += u; tot.net += n;
+      if (it && it.cost) { tot.cost += it.cost * u; tot.costNet += n; }
+      var st = tot.styles[key] = tot.styles[key] || {it: it, units: 0, net: 0, cost: 0}; st.units += u; st.net += n; if (it && it.cost) st.cost += it.cost * u;
+      var c = tot.cats[cat] = tot.cats[cat] || {units: 0, net: 0, cost: 0, costNet: 0}; c.units += u; c.net += n; if (it && it.cost) { c.cost += it.cost * u; c.costNet += n; }
+    });
+    return tot;
+  }
+  var mgOf = function (net, cost) { return net > 0 && cost ? Math.round((net - cost) / net * 100) + '%' : '\u2014'; };
+  function loadResults(i) {
+    rSel = i; var o = rOpts[i];
+    [].forEach.call($('rpick').children, function (x, j) { x.classList.toggle('on', j === i); });
+    $('rinfo').textContent = fmtD(o.from) + ' to ' + fmtD(o.to) + ', ' + o.from.slice(0, 4) + (o.live ? ' (running now, so far)' : '') + (o.onlyNow ? '. Only styles with a crossed-out price right now.' : '.');
+    $('rstats').innerHTML = ''; $('rbody').innerHTML = '<div class="empty">Adding up the sales\u2026</div>';
+    var ly = o.k !== 'every' ? {from: saleDate(o.k, o.y - 1), to: addDays(saleDate(o.k, o.y - 1), o.k === 'bf' ? 3 : 4)} : null;
+    Promise.all([sqlSold(o.from, o.to), ly ? sqlSold(ly.from, ly.to).catch(function () { return null; }) : null]).then(function (res) {
+      if (rOpts[rSel] !== o) return; rDone = true;
+      var t = rSum(res[0], o.onlyNow), last = res[1] ? rSum(res[1], false) : null;
+      var vs = function (a, b) { if (!last || !b) return ''; var p = Math.round((a - b) / b * 100); return ' <span class="vs ' + (p >= 0 ? 'up' : 'dn') + '">' + (p >= 0 ? '+' : '') + p + '% vs ' + (o.y - 1) + '</span>'; };
+      var st = function (b, l) { return '<div class="stat"><b>' + b + '</b><span>' + l + '</span></div>'; };
+      $('rstats').innerHTML = st(m0(t.net), 'net sales' + vs(t.net, last && last.net)) + st(t.units.toLocaleString('en-CA'), 'pieces sold' + vs(t.units, last && last.units)) +
+        st(t.cost ? m0(t.costNet - t.cost) : '\u2014', 'profit') + st(mgOf(t.costNet, t.cost), 'margin');
+      if (!t.units) { $('rbody').innerHTML = '<div class="empty">Nothing sold in these dates.</div>'; return; }
+      var cats = Object.keys(t.cats).sort(function (a, b) { return t.cats[b].net - t.cats[a].net; });
+      var styles = Object.keys(t.styles).map(function (k) { return t.styles[k]; }).filter(function (x) { return x.it; }).sort(function (a, b) { return b.net - a.net; });
+      $('rbody').innerHTML = '<div class="rh">By category</div><table class="rtab"><tr><th>Category</th><th>Pieces</th><th>Net sales</th><th>Share</th><th>Margin</th></tr>' +
+        cats.map(function (c) { var x = t.cats[c]; return '<tr><td>' + esc(c) + '</td><td>' + x.units + '</td><td>' + m0(x.net) + '</td><td class="n">' + (t.net ? Math.round(x.net / t.net * 100) : 0) + '%</td><td>' + mgOf(x.costNet, x.cost) + '</td></tr>'; }).join('') + '</table>' +
+        '<div class="rh">Best sellers</div><table class="rtab"><tr><th>Style</th><th>Pieces</th><th>Net sales</th><th>Left now</th><th>Margin</th></tr>' +
+        styles.slice(0, 15).map(function (x) { return '<tr><td>' + esc(x.it.p + (x.it.c ? ' \u00b7 ' + x.it.c : '')) + '</td><td>' + x.units + '</td><td>' + m0(x.net) + '</td><td class="n">' + x.it.onHand + '</td><td>' + mgOf(x.cost ? x.net : 0, x.cost) + '</td></tr>'; }).join('') + '</table>';
+    }).catch(function (e) { rDone = false; $('rbody').innerHTML = '<div class="empty">Couldn\'t read the sales reports (' + esc((e && e.message) || e) + '). If this says access denied, the sales reports permission isn\'t switched on yet.</div>'; });
+  }
+  $('rpick').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) loadResults(Number(b.getAttribute('data-i'))); });
+
+  // ---- Sale collection: is the store's Sale collection in step with what's on sale? ----
+  var SALECOLL = '{ collectionByIdentifier(identifier: {handle: "sale"}) { id title ruleSet { rules { column relation condition } } products(first: 250) { nodes { id } } } }';
+  function checkSaleColl() {
+    gql(SALECOLL).then(function (d) {
+      var c = d.collectionByIdentifier; if (!c) { $('scinfo').textContent = 'No collection with the handle "sale" in the store.'; return; }
+      var auto = c.ruleSet && c.ruleSet.rules.some(function (r) { return r.column === 'IS_PRICE_REDUCED' && r.relation === 'IS_SET'; });
+      if (auto) { $('scinfo').textContent = '"' + c.title + '" fills itself with every product that has a crossed-out price. Nothing to do.'; return; }
+      var inColl = {}; c.products.nodes.forEach(function (p) { inColl[p.id.split('/').pop()] = 1; });
+      var prods = {}; items.forEach(function (it) { var pid = it.id.split('-')[0]; prods[pid] = prods[pid] || {name: it.p, on: false, stock: 0}; if (it.onSaleNow) prods[pid].on = true; prods[pid].stock += it.onHand; });
+      var add = [], drop = [];
+      Object.keys(prods).forEach(function (pid) { var p = prods[pid]; if (p.on && p.stock > 0 && !inColl[pid]) add.push(p.name); if (!p.on && inColl[pid]) drop.push(p.name); });
+      $('scinfo').textContent = '"' + c.title + '" is a hand-picked list (' + c.products.nodes.length + ' products), so it drifts. ' + (add.length || drop.length ? add.length + ' on sale but missing, ' + drop.length + ' in it at full price.' : 'Right now it matches what\'s on sale.');
+      var li = function (xs) { return '<ul>' + xs.slice(0, 12).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + (xs.length > 12 ? '<li>and ' + (xs.length - 12) + ' more</li>' : '') + '</ul>'; };
+      $('scbody').innerHTML = '<div class="scl">' + (add.length ? '<b>On sale, not in it</b>' + li(add) : '') + (drop.length ? '<b>In it, but full price</b>' + li(drop) : '') +
+        '<p class="rules">The fix that never needs anyone: make it an automated collection with one condition, <b>Compare-at price is not empty</b>. Then every product goes in when its sale starts and comes out when it ends, on its own. Practice: nothing changed.</p></div>';
+    }).catch(function (e) { $('scinfo').textContent = 'Couldn\'t check the sale collection (' + ((e && e.message) || e) + ').'; });
+  }
 
   // ---- Settings: discount code blocking (practice) ----
   function showBlock() { $('block').checked = !!settings.blockCodes; $('blockst').textContent = settings.blockCodes ? 'On' : 'Off'; }
