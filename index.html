@@ -529,6 +529,14 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     list.forEach(function (x) { doc[x.it.id] = {price: x.off ? null : Math.round(x.price * 100) / 100, pct: x.off ? null : Math.round((1 - x.price / x.it.price) * 100), off: !!x.off, suggested: x.sug == null ? null : x.sug, at: at}; });
     saveReviews(); render();
   }
+  // Search: every word typed must appear somewhere in the style's name,
+  // colour, type or season, in any order ("green velour" finds
+  // "Velour Weave Track Top · Green").
+  function hit(it, q) {
+    if (!q) return true;
+    var hay = (it.p + ' ' + it.c + ' ' + it.type + ' ' + it.season).toLowerCase();
+    return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
   function render() {
     var q = $('q').value.trim().toLowerCase();
     var rows = items.map(rowOf);
@@ -545,7 +553,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     $('stats').innerHTML = st(on.length + ' of ' + rows.filter(function (x) { return !x.r.skip; }).length, 'styles on sale') + st(on.length ? Math.round(offSum / on.length) + '%' : '\u2014', 'average off') +
       st(m0(sal), 'stock at sale prices (' + m0(full) + ' full)') + st(known ? m0(prof) : m0(prof) + '*', 'profit if it all sells' + (known ? '' : ' (* some costs missing)'));
     var list = rows.filter(function (x) {
-      if (q && (x.it.p + ' ' + x.it.c + ' ' + x.it.type).toLowerCase().indexOf(q) < 0) return false;
+      if (!hit(x.it, q)) return false;
       if (show === 'sale') return x.r.sale != null;
       if (show === 'full') return x.r.sale == null;
       if (show === 'todo') return x.r.need && !x.r.agreed;
@@ -872,10 +880,14 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       $('pick').innerHTML = miniRow(it, storePrice(it), seasonLabel(it) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold').replace('class="prow"', 'class="prow open"') + editorHtml(it, ex, false);
       updEd($('pick').querySelector('.ed')); return;
     }
-    var hits = items.filter(function (it) { return it.onHand > 0 && (it.p + ' ' + it.c + ' ' + it.type).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
+    var all = items.filter(function (it) { return hit(it, q); });
+    var inStock = all.filter(function (it) { return it.onHand > 0; });
+    var hits = inStock.slice(0, 30), soldOut = all.length - inStock.length;
     $('pick').innerHTML = hits.length ? hits.map(function (it) {
       return miniRow(it, storePrice(it), seasonLabel(it) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold', '<span class="chev">\u203a</span>');
-    }).join('') : '<div class="empty">No style in stock matches.</div>';
+    }).join('') + (inStock.length > hits.length ? '<div class="empty">' + (inStock.length - hits.length) + ' more match. Type more of the name to narrow it down.</div>' : '') +
+      (soldOut ? '<div class="empty">' + soldOut + ' sold-out ' + (soldOut === 1 ? 'style matches' : 'styles match') + ' too (not shown: nothing left to put on sale).</div>' : '')
+      : '<div class="empty">' + (soldOut ? 'Only sold-out styles match (' + soldOut + '), so there is nothing left to put on sale.' : 'No style matches.') + '</div>';
   }
   function saveOneoff() {
     oneoff = oneoff.filter(function (o) { return byId(o.id); });
