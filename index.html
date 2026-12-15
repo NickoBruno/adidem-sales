@@ -274,12 +274,12 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
      in this app's own data on the store, not on products). Sales history: ShopifyQL net items sold per variant since release
      (needs read_reports + protected customer data; note: it counts pieces given away for $0, which the OS leaves out).
      PRACTICE ONLY: Start and End send nothing. Turning them on needs write_products and Nicko's go-ahead.
-     Boxing Day 2026 runs from the Sale prices tab in Adidem OS.
+     The OS Sale prices tab was hidden on 14 Dec 2026: all sales, Boxing Day 2026 included, run from this app.
      Source of truth: onlymoeen/Adidem-OS shopify-sales/index.html; hosted on GitHub Pages (NickoBruno/adidem-sales). -->
 <div class="wrap">
 <h1>Sales</h1>
 <div class="seg tabs" id="tabs"><button class="on" data-t="events">Sale events</button><button data-t="every">Everyday sales</button><button data-t="results">Results</button></div>
-<div class="banner"><div><b>Practice mode.</b> Prices here are suggestions and your own changes; Start and End send nothing to Shopify. Boxing Day 2026 runs from the Sale prices tab in Adidem OS; after that, sales run from here.</div></div>
+<div class="banner"><div><b>Practice mode.</b> Prices here are suggestions and your own changes; Start and End send nothing to Shopify. All sales run from here, Boxing Day included; prices change in Shopify once this is switched on.</div></div>
 
 <div id="tab-events">
 <div class="panel">
