@@ -147,6 +147,50 @@ s-app-nav { display: none; }
 .prow .pr .full { display: block; font-size: 12px; color: var(--muted); }
 .more { display: block; margin: 12px auto 0; }
 .tabs { margin: 0 0 18px; }
+.rv { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; margin: 0 0 16px; border-radius: 14px; background: var(--fill); }
+.rv .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.rv .top b { font-size: 14px; font-weight: 600; }
+.rv .bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.rv .bar i { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+.rv .sub { font-size: 12px; color: var(--muted); }
+.tag.todo { background: transparent; color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
+.tag.ok { background: transparent; color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+dialog.sheet { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
+.sdx { display: flex; flex-direction: column; gap: 16px; padding: 22px; }
+.sdx-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.sdx-top h2 { margin: 0 0 4px; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 24px; line-height: 1.15; }
+.sdx-top p { margin: 0; font-size: 13px; color: var(--muted); }
+.sdx-x { flex: 0 0 auto; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--fill); color: var(--ink); font-size: 18px; cursor: pointer; }
+.sdx-agreed { font-size: 12px; color: var(--ok); }
+.sdx-hero { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 16px; background: var(--fill); }
+.sdx-hero .lab { font-size: 12px; color: var(--muted); }
+.sdx-price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sdx-price b { font-size: 46px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
+.sdx-price s { color: var(--muted); font-size: 16px; }
+.sdx-price .pc { font-size: 12px; font-weight: 600; color: var(--bad); padding: 2px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--bad); }
+.sdx-why { font-size: 12px; color: var(--muted); }
+.sdx-adj { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.sdx-adj input[type=range] { flex: 1 1 auto; width: auto; height: 24px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; accent-color: var(--ink); }
+.sdx-adj button { width: 38px; height: 38px; flex: 0 0 auto; border: 0; border-radius: 50%; background: var(--panel); color: var(--ink); font-size: 18px; cursor: pointer; box-shadow: 0 0 0 1px var(--line); }
+.sdx-reset, .sdx-links button { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; font: inherit; font-size: 12px; cursor: pointer; }
+.sdx-warn { font-size: 12px; color: var(--warn); }
+.sdx-warn:empty { display: none; }
+.sdx-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sdx-facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+.sdx-facts span { font-size: 11px; color: var(--muted); }
+.sdx-facts b { font-size: 18px; font-weight: 600; }
+.sdx-facts i { font-style: normal; font-size: 11px; color: var(--muted); }
+.sdx-facts .ok b { color: var(--ok); } .sdx-facts .bad b { color: var(--warn); }
+.sdx-go { width: 100%; height: 48px; font-size: 14px; }
+.sdx-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sdx-more { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+.sdx-more > summary { cursor: pointer; color: var(--muted); }
+.sdx-more .pick { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.sdx-more .pick button { text-align: left; height: auto; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.sdx-tl { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; margin: 6px 0 10px; }
+.sdx-tl .d, .sdx-more .muted { color: var(--muted); }
+@media (max-width: 480px) { .sdx { padding: 18px; } .sdx-price b { font-size: 38px; } .sdx-facts b { font-size: 15px; } }
 .wrow { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
 .wrow:last-child { border-bottom: 0; }
 .wrow .dot { flex: 0 0 8px; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--warn); }
@@ -246,10 +290,11 @@ s-app-nav { display: none; }
 
 <div class="panel">
   <h3>Prices</h3>
+  <div id="review"></div>
   <div id="stats" class="stats"></div>
   <div class="tools">
     <input class="field" id="q" type="search" placeholder="Find a style" autocomplete="off">
-    <div class="seg" id="show"><button class="on" data-s="all">All</button><button data-s="sale">On sale</button><button data-s="full">Full price</button><button data-s="hand">Changed by hand</button></div>
+    <div class="seg" id="show"><button class="on" data-s="all">All</button><button data-s="sale">On sale</button><button data-s="full">Full price</button><button data-s="todo">To review</button><button data-s="agreed">Agreed</button></div>
   </div>
   <div id="list"><div class="empty">Loading every style, its stock and sales... this takes a few seconds.</div></div>
   <div class="actions">
@@ -257,7 +302,7 @@ s-app-nav { display: none; }
     <button class="btn primary" id="start" disabled>Start sale (practice)</button>
   </div>
   <div id="result"></div>
-  <p class="rules">Suggested by the Sale prices rules from Adidem OS: season age at this sale, sizes left, how fast it sells, and its price against similar styles. At most 70% off, rounded down to $5, never below a 35% margin. Tap a style to see why and set its own % or price.</p>
+  <p class="rules">Every style that can sell at this sale gets a suggested price (season age, sizes left, how fast it sells, price against similar styles; at most 70% off, rounded down to $5, never below a 35% margin). Tap a style to look at it, move the price if you like, and agree it. Only agreed styles go on sale; the rest stay at full price.</p>
 </div>
 </div>
 
@@ -311,6 +356,7 @@ s-app-nav { display: none; }
   <p class="rules" id="blocknote">Practice: saved here only. For real, every discount code will be set to apply only to a "Full price" collection (items with no crossed-out price), so codes never stack on sale prices.</p>
 </div>
 </div>
+<dialog id="dlg" class="sheet"></dialog>
 <script>
 (function () {
   // Same defaults as SALE_DEF in Adidem OS (no custom rules were saved there on 14 Dec 2026).
@@ -323,7 +369,7 @@ s-app-nav { display: none; }
   var m2 = function (n) { return '$' + Number(n).toLocaleString('en-CA', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}); };
   var m0 = function (n) { return (n < 0 ? '\u2212$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-CA'); };
   var ymd = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  var camps = [], settings = {}, oneoff = [], items = [], med = {}, over = {}, installId = null, sale = null, show = 'all', open = null, limit = 60, overVersion = 0;
+  var reviews = {}, camps = [], settings = {}, oneoff = [], items = [], med = {}, over = {}, installId = null, sale = null, show = 'all', open = null, limit = 60, overVersion = 0;
   if (typeof window.shopify === 'undefined') $('list').innerHTML = '<div class="empty">Open this from Shopify admin: Apps -> Adidem Sales.</div>';
 
   function gql(query, variables) {
@@ -403,7 +449,7 @@ s-app-nav { display: none; }
     'id title productType tags publishedAt featuredMedia { preview { image { url(transform: {maxWidth: 120}) } } } ' +
     'variants(first: 60) { nodes { id price compareAtPrice inventoryQuantity selectedOptions { name value } inventoryItem { unitCost { amount } } } } } } }';
   var SOLD = 'query { shopifyqlQuery(query: "FROM sales SHOW net_items_sold, net_sales GROUP BY product_variant_id SINCE 2019-01-01 UNTIL today LIMIT 10000") { tableData { rows } parseErrors } }';
-  var INSTALL = '{ currentAppInstallation { id metafield(namespace: "$app", key: "sale_overrides") { value } oneoff: metafield(namespace: "$app", key: "oneoff_sales") { value } settings: metafield(namespace: "$app", key: "settings") { value } camps: metafield(namespace: "$app", key: "campaigns") { value } } }';
+  var INSTALL = '{ currentAppInstallation { id metafield(namespace: "$app", key: "sale_overrides") { value } oneoff: metafield(namespace: "$app", key: "oneoff_sales") { value } settings: metafield(namespace: "$app", key: "settings") { value } camps: metafield(namespace: "$app", key: "campaigns") { value } reviews: metafield(namespace: "$app", key: "reviews") { value } } }';
   var SAVE = 'mutation($m: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $m) { userErrors { message } } }';
 
   function loadAll() {
@@ -414,10 +460,10 @@ s-app-nav { display: none; }
       return d.products.pageInfo.hasNextPage ? page(d.products.pageInfo.endCursor) : prods; }); }
     var soldP = gql(SOLD).then(function (d) {
       var q = d.shopifyqlQuery || {}; if (q.parseErrors && q.parseErrors.length) throw new Error(q.parseErrors[0]);
-      var by = {}; ((q.tableData && q.tableData.rows) || []).forEach(function (r) { by[String(r.product_variant_id)] = Number(r.net_items_sold) || 0; });
+      var by = {}; ((q.tableData && q.tableData.rows) || []).forEach(function (r) { by[String(r.product_variant_id)] = {u: Number(r.net_items_sold) || 0, n: Number(r.net_sales) || 0}; });
       return by;
     }).catch(function (e) { return {__err: (e && e.message) || String(e)}; });
-    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; renderSales(); }).catch(function () {});
+    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; var rvw = d.currentAppInstallation.reviews; reviews = rvw ? JSON.parse(rvw.value || '{}') : {}; renderSales(); }).catch(function () {});
     return Promise.all([page(), soldP, instP]).then(function (res) { build(res[0], res[1]); });
   }
   function build(prods, sold) {
@@ -430,7 +476,7 @@ s-app-nav { display: none; }
         var col = '', size = '';
         (v.selectedOptions || []).forEach(function (o) { var n = o.name.toLowerCase(); if (n === 'colour' || n === 'color') col = o.value; else if (n === 'size') size = o.value; });
         (groups[col] = groups[col] || []).push({id: v.id, price: Number(v.price) || 0, ca: v.compareAtPrice == null ? null : Number(v.compareAtPrice), size: size, stock: Math.max(0, v.inventoryQuantity || 0),
-          sold: sold[v.id.split('/').pop()] || 0, cost: v.inventoryItem && v.inventoryItem.unitCost ? Number(v.inventoryItem.unitCost.amount) : null});
+          sold: (sold[v.id.split('/').pop()] || {}).u || 0, rev: (sold[v.id.split('/').pop()] || {}).n || 0, cost: v.inventoryItem && v.inventoryItem.unitCost ? Number(v.inventoryItem.unitCost.amount) : null});
       });
       Object.keys(groups).forEach(function (col) {
         var vs = groups[col], first = vs[0], costs = vs.map(function (v) { return v.cost; }).filter(function (c) { return c; });
@@ -438,7 +484,7 @@ s-app-nav { display: none; }
         items.push({id: p.id.split('/').pop() + '-' + col.toLowerCase().replace(/[^a-z0-9]+/g, '-'), p: p.title, c: col, type: p.productType || '', season: season, core: core,
           released: p.publishedAt ? p.publishedAt.slice(0, 10) : '', price: Math.max(first.price, first.ca || 0), img: fi ? fi.url : '',
           cost: costs.length ? costs.reduce(function (a, b) { return a + b; }, 0) / costs.length : null,
-          onHand: vs.reduce(function (n, v) { return n + v.stock; }, 0), sold: vs.reduce(function (n, v) { return n + v.sold; }, 0), vs: vs,
+          onHand: vs.reduce(function (n, v) { return n + v.stock; }, 0), sold: vs.reduce(function (n, v) { return n + v.sold; }, 0), rev: soldErr ? null : vs.reduce(function (n, v) { return n + v.rev; }, 0), vs: vs,
           onSaleNow: vs.some(function (v) { return v.ca != null && v.ca > v.price; })});
       });
     });
@@ -453,9 +499,39 @@ s-app-nav { display: none; }
   }
 
   // ---- Page ----
+  // ---- Review: every style that can sell at a sale gets looked at and its price agreed before the sale starts ----
+  function saleKey(sl) { return sl.camp ? 'camp-' + sl.camp.id : sl.k + '-' + sl.y; }
+  function rvDoc(sl) { var k = saleKey(sl); return (reviews[k] = reviews[k] || {}); }
+  function reviewable(it, sl) { return it.price > 0 && it.onHand > 0 && !(it.released && it.released > sl.date) && !(sl.camp && sl.camp.cats && sl.camp.cats.length && sl.camp.cats.indexOf(it.type || 'Other') < 0); }
+  function rowOf(it) {
+    var r = priceOf(it), need = reviewable(it, sale), a = rvDoc(sale)[it.id], sug = r.sale != null ? r.sale : (r.skip ? null : it.price);
+    if (a && need) r = a.off ? {skip: 'Left off this sale', agreed: a, why: r.why} : {sale: a.price < it.price ? a.price : null, full: !(a.price < it.price), pct: Math.round((1 - a.price / it.price) * 100), margin: it.cost ? Math.round((1 - it.cost / a.price) * 100) : null, agreed: a, why: r.why};
+    r.need = need; r.sug = sug; return {it: it, r: r};
+  }
+  function nextToReview(afterId) {
+    var xs = items.map(rowOf).filter(function (x) { return x.r.need && !x.r.agreed && x.it.id !== afterId; }).sort(function (a, b) { return (b.r.pct || 0) - (a.r.pct || 0); });
+    return xs[0] ? xs[0].it : null;
+  }
+  function saveReviews() {
+    if (!installId) return;
+    gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'reviews', type: 'json', value: JSON.stringify(reviews)}]}).then(function (d) {
+      var e = d.metafieldsSet.userErrors[0]; if (e) throw new Error(e.message);
+    }).catch(function (e) { $('result').className = 'result end'; $('result').textContent = 'Couldn\'t save the review (' + ((e && e.message) || e) + ').'; });
+  }
+  function agree(list) { // [{it, price, off, sug}]
+    var doc = rvDoc(sale), at = new Date().toISOString();
+    list.forEach(function (x) { doc[x.it.id] = {price: x.off ? null : Math.round(x.price * 100) / 100, pct: x.off ? null : Math.round((1 - x.price / x.it.price) * 100), off: !!x.off, suggested: x.sug == null ? null : x.sug, at: at}; });
+    saveReviews(); render();
+  }
   function render() {
     var q = $('q').value.trim().toLowerCase();
-    var rows = items.map(function (it) { return {it: it, r: priceOf(it)}; });
+    var rows = items.map(rowOf);
+    var need = rows.filter(function (x) { return x.r.need; }), done = need.filter(function (x) { return x.r.agreed; }).length;
+    var days = Math.round((new Date(sale.date + 'T12:00:00') - new Date(ymd(new Date()) + 'T12:00:00')) / 864e5);
+    $('review').innerHTML = need.length ? '<div class="rv"><div class="top"><b>' + (done === need.length ? 'All ' + need.length + ' prices reviewed \u2713' : done + ' of ' + need.length + ' prices reviewed') + '</b>' +
+      (done < need.length ? '<button class="btn small primary" id="rvnext">Review next \u00b7 ' + (need.length - done) + ' to go</button>' : '') + '</div>' +
+      '<div class="bar"><i style="width:' + Math.round(done / need.length * 100) + '%"></i></div>' +
+      '<div class="sub">' + (days > 1 ? 'Starts in ' + days + ' days. ' : days === 1 ? 'Starts tomorrow. ' : days === 0 ? 'Starts today. ' : 'On now. ') + 'Only agreed styles go on sale; ' + (need.length - done ? (need.length - done) + ' not reviewed stay at full price.' : 'every style is decided.') + '</div></div>' : '';
     var on = rows.filter(function (x) { return x.r.sale != null; });
     var full = 0, sal = 0, prof = 0, known = true, offSum = 0;
     on.forEach(function (x) { full += x.it.price * x.it.onHand; sal += x.r.sale * x.it.onHand; offSum += x.r.pct; if (x.it.cost) prof += (x.r.sale - x.it.cost) * x.it.onHand; else known = false; });
@@ -466,13 +542,17 @@ s-app-nav { display: none; }
       if (q && (x.it.p + ' ' + x.it.c + ' ' + x.it.type).toLowerCase().indexOf(q) < 0) return false;
       if (show === 'sale') return x.r.sale != null;
       if (show === 'full') return x.r.sale == null;
-      if (show === 'hand') return !!ov()[x.it.id];
+      if (show === 'todo') return x.r.need && !x.r.agreed;
+      if (show === 'agreed') return !!x.r.agreed;
       return true;
-    }).sort(function (a, b) { return (b.r.sale != null) - (a.r.sale != null) || (b.r.pct || 0) - (a.r.pct || 0) || (a.it.p < b.it.p ? -1 : 1); });
+    }).sort(function (a, b) { return ((a.r.need && !a.r.agreed) ? 0 : 1) - ((b.r.need && !b.r.agreed) ? 0 : 1) || (b.r.sale != null) - (a.r.sale != null) || (b.r.pct || 0) - (a.r.pct || 0) || (a.it.p < b.it.p ? -1 : 1); });
+    var todoShown = list.filter(function (x) { return x.r.need && !x.r.agreed; });
+    var bulk = todoShown.length > 1 && (q || show !== 'all') ? '<button class="btn small" id="agreeall" style="margin:0 0 8px">' + (agreeArm ? 'Tap again to agree all ' + todoShown.length : 'Agree all ' + todoShown.length + ' shown at these prices') + '</button>' : '';
+    lastTodo = todoShown;
     if (!list.length) { $('list').innerHTML = '<div class="empty">No styles match.</div>'; }
-    else $('list').innerHTML = list.slice(0, limit).map(function (x) { return rowHtml(x.it, x.r); }).join('') +
+    else $('list').innerHTML = bulk + list.slice(0, limit).map(function (x) { return rowHtml(x.it, x.r); }).join('') +
       (list.length > limit ? '<button class="btn more" id="morebtn">Show ' + Math.min(60, list.length - limit) + ' more of ' + (list.length - limit) + '</button>' : '');
-    $('start').disabled = !on.length;
+    $('start').disabled = !done;
   }
   function rowHtml(it, r) {
     var img = it.img ? '<img src="' + esc(it.img) + '" alt="">' : '<span class="ph"></span>';
@@ -481,9 +561,9 @@ s-app-nav { display: none; }
       ? '<span class="was">' + m2(it.price) + '</span><span class="now">' + m2(r.sale) + '</span><span class="mg' + (r.margin != null && r.margin < R.minMargin + 5 ? ' low' : '') + '">\u2212' + r.pct + '%' + (r.margin != null ? ' \u00b7 ' + r.margin + '% margin' : '') + '</span>'
       : '<span class="now">' + m2(it.price) + '</span><span class="full">' + esc(r.skip || 'Full price') + '</span>';
     var html = '<div class="prow' + (open === it.id ? ' open' : '') + (r.skip ? ' off' : '') + '" data-id="' + esc(it.id) + '">' + img +
-      '<div class="t">' + esc(it.p) + (it.c ? ' \u00b7 ' + esc(it.c) : '') + (r.hand ? '<span class="tag hand">By hand</span>' : '') + (it.onSaleNow ? '<span class="tag">On sale now</span>' : '') +
+      '<div class="t">' + esc(it.p) + (it.c ? ' \u00b7 ' + esc(it.c) : '') + (r.need ? (r.agreed ? '<span class="tag ok">\u2713 Agreed</span>' : '<span class="tag todo">To review</span>') : '') + (it.onSaleNow ? '<span class="tag">On sale now</span>' : '') +
       '<div class="h">' + esc(hint) + '</div></div><div class="pr">' + pr + '</div><span class="chev">\u203a</span></div>';
-    if (open === it.id) {
+    if (false) {
       var o = ov()[it.id] || {}, sizes = it.vs.map(function (v) { return (v.size || 'One size') + ' ' + v.stock; }).join(' \u00b7 ');
       var sug = r.sug && !r.sug.skip ? r.sug.pct : null;
       html += '<div class="detail"><ul>' + (r.why || [r.skip]).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' +
@@ -522,18 +602,93 @@ s-app-nav { display: none; }
       return;
     }
     if (e.target.closest('.detail')) return;
+    if (e.target.id === 'agreeall') {
+      if (!agreeArm) { agreeArm = true; render(); setTimeout(function () { if (agreeArm) { agreeArm = false; render(); } }, 4000); return; }
+      agreeArm = false; agree(lastTodo.map(function (x) { return {it: x.it, price: x.r.sale != null ? x.r.sale : x.it.price, off: false, sug: x.r.sug}; })); return;
+    }
     var row = e.target.closest('.prow'); if (!row) return;
-    var id = row.getAttribute('data-id'); open = open === id ? null : id; render();
+    openCard(byId(row.getAttribute('data-id')));
   });
+  var agreeArm = false, lastTodo = [];
+  $('review').addEventListener('click', function (e) { if (e.target.id === 'rvnext') { var n = nextToReview(); if (n) openCard(n); } });
+
+  // ---- The style window: one price (suggested or agreed), three facts, one button. The rest under More. ----
+  function breakEven(it, p) {
+    if (!it.cost) return null;
+    var left = it.onHand, spent = it.cost * (it.sold + left), earned = it.rev != null ? it.rev : it.sold * it.price;
+    var owe = spent - earned, units = owe <= 0 ? 0 : p > 0 ? Math.ceil(owe / p) : Infinity;
+    return {spent: spent, earned: earned, owe: owe, left: left, units: units, ok: units <= left, ifAll: earned + left * p - spent};
+  }
+  function openCard(it) {
+    if (!it) return;
+    var dlg = $('dlg'), price = it.price, step = R.round, x = rowOf(it), r = x.r, need = r.need, ag = r.agreed;
+    var base = priceOf(it), sug = base.sale != null ? base.sale : price;
+    var lowest = Math.ceil(price * (1 - R.maxOff / 100) / step) * step, p = ag && !ag.off ? ag.price : sug;
+    var saleWord = sale.camp ? sale.name : sale.name.replace(' sale', '');
+    var soldTxt = it.sold ? it.sold + ' sold so far' + (it.rev != null && it.sold ? ', at an average of ' + m2(Math.round(it.rev / it.sold * 100) / 100) + ' each' : '') : 'None sold yet';
+    var tl = pick.map(function (sl) { var keep = sale; sale = sl; var rr = rowOf(it).r; sale = keep;
+      return '<span class="d">' + esc(new Date(sl.date + 'T12:00:00').toLocaleDateString('en-CA', {day: 'numeric', month: 'short', year: '2-digit'})) + '</span><span>' + esc(sl.camp ? sl.name : sl.name.replace(' sale', '')) + (rr.agreed ? ' \u00b7 agreed' : '') + '</span><span>' +
+        (rr.agreed ? (rr.agreed.off ? 'Off sale' : m0(rr.agreed.price)) : rr.sale != null ? m0(rr.sale) + ' \u00b7 \u2212' + rr.pct + '%' : esc(rr.skip || 'Full price')) + '</span>'; }).join('');
+    var picks = [[0.25, 'a quarter'], [0.5, 'half'], [1, 'all']].map(function (sh) {
+      var b = breakEven(it, 1); if (!b || b.owe <= 0 || !b.left) return '';
+      var v = Math.ceil(b.owe / Math.max(1, Math.ceil(b.left * sh[0])) / step) * step; if (v > price) return '';
+      return '<button type="button" data-p="' + Math.max(lowest, v) + '">' + m0(Math.max(lowest, v)) + ': pays back if ' + sh[1] + ' of what\u2019s left sell' + (v < lowest ? ' (lowest allowed)' : '') + '</button>'; }).join('');
+    var pieces = it.sold + it.onHand;
+    dlg.innerHTML = '<form method="dialog" class="sdx">' +
+      '<div class="sdx-top"><div><h2>' + esc(it.p + (it.c ? ' \u00b7 ' + it.c : '')) + '</h2><p>' + esc(seasonLabel(it)) + ' \u00b7 ' + (it.cost ? 'landed ' + m2(it.cost) : 'no landed cost in Shopify') + ' \u00b7 ' + it.onHand + ' left</p><p>' + esc(soldTxt) + '</p></div>' +
+        '<button type="submit" class="sdx-x" aria-label="Close">\u00d7</button></div>' +
+      (ag && (ag.off || (base.sale != null && Math.abs(base.sale - ag.price) >= 1)) ? '<div class="sdx-agreed">' + (ag.off ? '\u2713 Agreed: off sale at the ' + esc(saleWord) : '\u2713 Agreed ' + m0(ag.price) + ' \u00b7 the data now suggests ' + m0(base.sale)) + '</div>' : '') +
+      '<div class="sdx-hero"><span class="lab" id="cdlab"></span><div class="sdx-price"><b id="cdbig"></b><s id="cdwas"></s><span class="pc" id="cdpc"></span></div><span class="sdx-why" id="cdwhy"></span>' +
+        (need ? '<div class="sdx-adj"><button type="button" data-n="-1" aria-label="Lower price">\u2212</button><input type="range" id="cdrange" min="' + lowest + '" max="' + price + '" step="' + step + '" value="' + p + '" aria-label="Sale price"><button type="button" data-n="1" aria-label="Higher price">+</button></div>' : '') +
+        '<button type="button" class="sdx-reset" id="cdreset"></button><div class="sdx-warn" id="cdwarn"></div></div>' +
+      '<div class="sdx-facts"><div id="cfp"></div><div id="cfb"></div><div id="cfa"></div></div>' +
+      (need ? '<button type="button" class="btn primary sdx-go" id="cdgo"></button><div class="sdx-links"><button type="button" id="cdoff">Leave it off this sale</button>' + (ag ? '<button type="button" id="cdun">Review again later</button>' : '') + '<button type="submit">Close</button></div>'
+            : '<button type="submit" class="btn primary sdx-go">Done</button><p class="sdx-why">' + esc(r.skip || 'Not part of this sale') + '</p>') +
+      '<details class="sdx-more"><summary>More</summary>' + (picks ? '<div class="pick">' + picks + '</div>' : '') +
+        '<b>Through the year</b><div class="sdx-tl">' + tl + '</div>' +
+        '<span class="muted">' + (it.cost ? 'Break-even: all ' + pieces + ' pieces cost ' + m0(it.cost * pieces) + '; it has earned ' + m0(it.rev != null ? it.rev : it.sold * price) + ' from ' + it.sold + ' sold, after discounts and returns. Pieces given away free aren\u2019t counted yet.' : 'No landed cost in Shopify, so break-even can\u2019t be worked out.') + '</span>' +
+        '<span class="muted">Sizes: ' + esc(it.vs.map(function (v) { return (v.size || 'One size') + ' ' + v.stock; }).join(' \u00b7 ')) + '</span>' +
+        '<button type="button" class="sdx-reset" id="cdshop">Open in Shopify</button></details></form>';
+    var fact = function (id, label, value, sub, cls) { var el = $(id); el.className = cls || ''; el.innerHTML = '<span>' + esc(label) + '</span><b>' + esc(value) + '</b>' + (sub ? '<i>' + esc(sub) + '</i>' : ''); };
+    function draw() {
+      if ($('cdrange')) p = Math.max(lowest, Math.min(price, Number($('cdrange').value)));
+      var off = Math.round((1 - p / price) * 100), isSug = Math.abs(p - sug) < 0.01, isAg = ag && !ag.off && Math.abs(p - ag.price) < 0.01;
+      $('cdlab').textContent = (isAg ? 'Agreed for ' : isSug ? 'Suggested for ' : 'Your price for ') + saleWord;
+      $('cdbig').textContent = m0(p); $('cdwas').textContent = off > 0 ? m0(price) : ''; $('cdpc').textContent = off > 0 ? '\u2212' + off + '%' : 'Full price';
+      $('cdwhy').textContent = isSug && base.why ? base.why.join(' \u00b7 ') : '';
+      $('cdreset').hidden = isSug || !need; $('cdreset').textContent = 'Back to the suggested ' + m0(sug);
+      var pr = it.cost ? p - it.cost : null, mg = it.cost ? Math.round((p - it.cost) / p * 100) : null, b = breakEven(it, p);
+      fact('cfp', 'Profit each', pr == null ? '\u2014' : m0(pr), mg == null ? 'no landed cost' : mg + '% margin \u00b7 landed ' + m2(it.cost));
+      fact('cfb', 'Break-even', !b ? '\u2014' : b.owe <= 0 ? 'Paid back' : b.ok ? 'Sell ' + b.units : 'Not reachable', !b ? '' : b.owe <= 0 ? m0(-b.owe) + ' profit so far' : b.ok ? 'of ' + b.left + ' left' : 'short ' + m0(-b.ifAll), !b ? '' : b.owe <= 0 ? 'ok' : b.ok ? '' : 'bad');
+      fact('cfa', 'If all ' + it.onHand + ' sell', b ? m0(b.ifAll) : '\u2014', 'on the style overall');
+      $('cdwarn').textContent = mg != null && mg < R.minMargin ? 'Under your ' + R.minMargin + '% lowest margin.' : '';
+      if ($('cdgo')) $('cdgo').textContent = (isAg ? 'Keep ' : 'Agree ') + m0(p) + ' \u00b7 next';
+    }
+    function done(list) { agree(list); dlg.close(); var n = nextToReview(it.id); if (n) setTimeout(function () { openCard(n); }, 60); else { $('result').className = 'result'; $('result').textContent = 'Every price for the ' + saleWord + ' is reviewed.'; } }
+    dlg.oninput = function (e) { if (e.target.id === 'cdrange') draw(); };
+    dlg.onclick = function (e) {
+      if (e.target === dlg) { dlg.close(); return; }
+      var n = e.target.getAttribute('data-n'), pv = e.target.getAttribute('data-p');
+      if (n && $('cdrange')) { $('cdrange').value = String(Math.max(lowest, Math.min(price, p + Number(n) * step))); draw(); return; }
+      if (pv && $('cdrange')) { $('cdrange').value = pv; draw(); return; }
+      if (e.target.id === 'cdreset') { if ($('cdrange')) $('cdrange').value = String(sug); draw(); return; }
+      if (e.target.id === 'cdgo') { done([{it: it, price: p, off: false, sug: sug}]); return; }
+      if (e.target.id === 'cdoff') { done([{it: it, price: null, off: true, sug: sug}]); return; }
+      if (e.target.id === 'cdun') { delete rvDoc(sale)[it.id]; saveReviews(); render(); dlg.close(); return; }
+      if (e.target.id === 'cdshop') { window.open('shopify://admin/products/' + it.id.split('-')[0], '_top'); }
+    };
+    draw();
+    if (!dlg.open) dlg.showModal();
+  }
   $('q').addEventListener('input', function () { limit = 60; render(); });
   $('show').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; show = b.getAttribute('data-s'); limit = 60;
     [].forEach.call($('show').children, function (x) { x.classList.toggle('on', x === b); }); render();
   });
   $('start').addEventListener('click', function () {
-    var on = items.map(function (it) { return {it: it, r: priceOf(it)}; }).filter(function (x) { return x.r.sale != null; });
+    var rows = items.map(rowOf), on = rows.filter(function (x) { return x.r.agreed && x.r.sale != null; }), left = rows.filter(function (x) { return x.r.need && !x.r.agreed; }).length;
     var sizes = on.reduce(function (n, x) { return n + x.it.vs.length; }, 0);
-    $('result').className = 'result'; $('result').innerHTML = '<b>Practice: nothing changed in Shopify.</b><br>For real, this would start the ' + esc(sale.name) + ' on ' + on.length + ' styles (' + sizes + ' sizes): each size at its sale price, with the regular price crossed out. End sale would put every size back exactly.';
+    $('result').className = 'result'; $('result').innerHTML = '<b>Practice: nothing changed in Shopify.</b><br>For real, this would start the ' + esc(sale.name) + ' on the ' + on.length + ' agreed styles (' + sizes + ' sizes): each size at its agreed price, with the regular price crossed out.' + (left ? ' ' + left + ' not reviewed stay at full price.' : '') + ' End sale would put every size back exactly.';
   });
   $('end').addEventListener('click', function () {
     var now = items.filter(function (it) { return it.onSaleNow; });
