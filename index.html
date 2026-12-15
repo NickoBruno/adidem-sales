@@ -147,6 +147,15 @@ s-app-nav { display: none; }
 .prow .pr .full { display: block; font-size: 12px; color: var(--muted); }
 .more { display: block; margin: 12px auto 0; }
 .tabs { margin: 0 0 18px; }
+.setrow { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.setrow b { font-size: 14px; font-weight: 600; }
+.setrow p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.sw { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); cursor: pointer; flex: 0 0 auto; }
+.sw input { position: absolute; opacity: 0; width: 0; height: 0; }
+.sw i { position: relative; width: 42px; height: 24px; border-radius: 999px; background: var(--line); transition: background .15s; }
+.sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
+.sw input:checked + i { background: var(--ok); }
+.sw input:checked + i::after { left: 21px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
 .chip { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
 .chip span { color: var(--muted); margin-left: 4px; }
@@ -254,6 +263,15 @@ s-app-nav { display: none; }
   <div id="nlist"><div class="empty">Loading...</div></div>
 </div>
 </div>
+
+<div class="panel">
+  <h3>Settings</h3>
+  <div class="setrow">
+    <div><b>Discount code blocking</b><p>Block discount codes on sale products. Codes still work on full-price items in the same cart.</p></div>
+    <label class="sw"><span id="blockst">Off</span><input type="checkbox" id="block"><i></i></label>
+  </div>
+  <p class="rules" id="blocknote">Practice: saved here only. For real, every discount code will be set to apply only to a "Full price" collection (items with no crossed-out price), so codes never stack on sale prices.</p>
+</div>
 </div>
 <script>
 (function () {
@@ -267,7 +285,7 @@ s-app-nav { display: none; }
   var m2 = function (n) { return '$' + Number(n).toLocaleString('en-CA', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}); };
   var m0 = function (n) { return (n < 0 ? '\u2212$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-CA'); };
   var ymd = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  var oneoff = [], items = [], med = {}, over = {}, installId = null, sale = null, show = 'all', open = null, limit = 60, overVersion = 0;
+  var settings = {}, oneoff = [], items = [], med = {}, over = {}, installId = null, sale = null, show = 'all', open = null, limit = 60, overVersion = 0;
   if (typeof window.shopify === 'undefined') $('list').innerHTML = '<div class="empty">Open this from Shopify admin: Apps -> Adidem Sales.</div>';
 
   function gql(query, variables) {
@@ -343,7 +361,7 @@ s-app-nav { display: none; }
     'id title productType tags publishedAt featuredMedia { preview { image { url(transform: {maxWidth: 120}) } } } ' +
     'variants(first: 60) { nodes { id price compareAtPrice inventoryQuantity selectedOptions { name value } inventoryItem { unitCost { amount } } } } } } }';
   var SOLD = 'query { shopifyqlQuery(query: "FROM sales SHOW net_items_sold, net_sales GROUP BY product_variant_id SINCE 2019-01-01 UNTIL today LIMIT 10000") { tableData { rows } parseErrors } }';
-  var INSTALL = '{ currentAppInstallation { id metafield(namespace: "$app", key: "sale_overrides") { value } oneoff: metafield(namespace: "$app", key: "oneoff_sales") { value } } }';
+  var INSTALL = '{ currentAppInstallation { id metafield(namespace: "$app", key: "sale_overrides") { value } oneoff: metafield(namespace: "$app", key: "oneoff_sales") { value } settings: metafield(namespace: "$app", key: "settings") { value } } }';
   var SAVE = 'mutation($m: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $m) { userErrors { message } } }';
 
   function loadAll() {
@@ -357,7 +375,7 @@ s-app-nav { display: none; }
       var by = {}; ((q.tableData && q.tableData.rows) || []).forEach(function (r) { by[String(r.product_variant_id)] = Number(r.net_items_sold) || 0; });
       return by;
     }).catch(function (e) { return {__err: (e && e.message) || String(e)}; });
-    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; }).catch(function () {});
+    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); }).catch(function () {});
     return Promise.all([page(), soldP, instP]).then(function (res) { build(res[0], res[1]); });
   }
   function build(prods, sold) {
@@ -670,6 +688,16 @@ s-app-nav { display: none; }
     var b = e.target.closest('button'); if (!b) return; var t = b.getAttribute('data-t');
     [].forEach.call($('tabs').children, function (x) { x.classList.toggle('on', x === b); });
     $('tab-events').style.display = t === 'events' ? '' : 'none'; $('tab-every').style.display = t === 'every' ? '' : 'none';
+  });
+
+  // ---- Settings: discount code blocking (practice) ----
+  function showBlock() { $('block').checked = !!settings.blockCodes; $('blockst').textContent = settings.blockCodes ? 'On' : 'Off'; }
+  $('block').addEventListener('change', function () {
+    settings.blockCodes = $('block').checked; settings.at = new Date().toISOString(); showBlock();
+    if (!installId) return;
+    gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'settings', type: 'json', value: JSON.stringify(settings)}]}).then(function (d) {
+      var e = d.metafieldsSet.userErrors[0]; if (e) throw new Error(e.message);
+    }).catch(function (e) { $('blocknote').textContent = 'Couldn\'t save that (' + ((e && e.message) || e) + ').'; });
   });
 
   var ups = upcoming(); sale = ups[0];
