@@ -147,6 +147,15 @@ s-app-nav { display: none; }
 .prow .pr .full { display: block; font-size: 12px; color: var(--muted); }
 .more { display: block; margin: 12px auto 0; }
 .tabs { margin: 0 0 18px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.chip { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.chip span { color: var(--muted); margin-left: 4px; }
+.chip.on { background: var(--ink); color: var(--bg); }
+.chip.on span { color: var(--bg); opacity: .7; }
+.sortrow { display: flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+.sortrow select { width: auto; flex: 0 0 auto; margin: 0; height: 28px; border: 0; border-radius: 999px; padding: 0 10px; background: var(--fill); color: var(--ink); font: inherit; font-size: 12px; }
+.grp { display: flex; justify-content: space-between; margin: 16px 0 2px; padding: 0 0 6px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--ink); text-transform: uppercase; letter-spacing: .04em; }
+.grp span { color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; }
 .ed { margin: -4px 0 14px 60px; padding: 16px 18px; border-radius: 14px; background: var(--fill); font-size: 13px; }
 .ed-sec { padding: 0 0 14px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
 .ed-lbl { font-size: 12px; font-weight: 600; color: var(--ink); margin: 0 0 8px; letter-spacing: .01em; }
@@ -241,6 +250,7 @@ s-app-nav { display: none; }
 <div class="panel">
   <h3>On sale in Shopify now <span class="count" id="ncount"></span></h3>
   <p class="sub">Every style with a crossed-out price on the store right now, from any sale.</p>
+  <div id="ntools"></div>
   <div id="nlist"><div class="empty">Loading...</div></div>
 </div>
 </div>
@@ -544,7 +554,7 @@ s-app-nav { display: none; }
       ((o.sizes ? sm.held : p.held) ? '<span class="warn">Held at the 35% lowest margin</span>' : '');
   }
   function closeEd() { picking = null; nedit = null; $('addq').value = ''; }
-  var picking = null, nedit = null;
+  var picking = null, nedit = null, ncat = '', nsort = 'cat';
   function renderEvery() {
     var today = ymd(new Date());
     // Saved one-off sales
@@ -558,9 +568,39 @@ s-app-nav { display: none; }
         when + (nOwn ? ' \u00b7 ' + nOwn + ' size' + (nOwn > 1 ? 's' : '') + ' own price' : '') + ' \u00b7 ' + it.onHand + ' left', '<button class="btn small" data-rm="' + esc(o.id) + '">Remove</button>');
     }).join('') : '<div class="empty">Nothing yet. Find a style above to put it on sale.</div>';
     // On sale in Shopify now (compare-at above price on any size)
-    var now = items.filter(function (it) { return it.onSaleNow; });
-    $('ncount').textContent = now.length ? '\u00b7 ' + now.length : '';
+    var allNow = items.filter(function (it) { return it.onSaleNow; });
+    $('ncount').textContent = allNow.length ? '\u00b7 ' + allNow.length : '';
+    // Categories (Shopify product type) with how many styles of each are on sale, out of how many in stock.
+    var cats = {}, stocked = {};
+    items.forEach(function (it) { var t = it.type || 'Other'; stocked[t] = (stocked[t] || 0) + 1; });
+    allNow.forEach(function (it) { var t = it.type || 'Other'; cats[t] = (cats[t] || 0) + 1; });
+    var catNames = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a] || (a < b ? -1 : 1); });
+    if (ncat && !cats[ncat]) ncat = '';
+    $('ntools').innerHTML = allNow.length ? '<div class="chips"><button class="chip' + (ncat ? '' : ' on') + '" data-cat="">All<span>' + allNow.length + '</span></button>' +
+      catNames.map(function (t) { return '<button class="chip' + (ncat === t ? ' on' : '') + '" data-cat="' + esc(t) + '">' + esc(t) + '<span>' + cats[t] + '</span></button>'; }).join('') + '</div>' +
+      '<div class="sortrow">Sort <select id="nsort">' + [['cat', 'By category'], ['off', 'Most off first'], ['offlow', 'Least off first'], ['stock', 'Most stock first'], ['sold', 'Slowest sellers first'], ['name', 'A to Z']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (nsort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' : '';
+    var offOf = function (it) { var v = it.vs.filter(function (z) { return z.ca != null && z.ca > z.price; })[0]; return v ? (1 - v.price / v.ca) : 0; };
+    var now = allNow.filter(function (it) { return !ncat || (it.type || 'Other') === ncat; });
+    var byName = function (a, b) { return (a.p + a.c) < (b.p + b.c) ? -1 : 1; };
+    now.sort(function (a, b) {
+      if (nsort === 'cat') return catNames.indexOf(a.type || 'Other') - catNames.indexOf(b.type || 'Other') || offOf(b) - offOf(a) || byName(a, b);
+      if (nsort === 'off') return offOf(b) - offOf(a) || byName(a, b);
+      if (nsort === 'offlow') return offOf(a) - offOf(b) || byName(a, b);
+      if (nsort === 'stock') return b.onHand - a.onHand || byName(a, b);
+      if (nsort === 'sold') return sellThrough(a) - sellThrough(b) || byName(a, b);
+      return byName(a, b);
+    });
+    var lastCat = null;
     $('nlist').innerHTML = now.length ? now.map(function (it) {
+      var head = '';
+      if (nsort === 'cat' && !ncat && (it.type || 'Other') !== lastCat) { lastCat = it.type || 'Other'; head = '<div class="grp">' + esc(lastCat) + '<span>' + cats[lastCat] + ' of ' + stocked[lastCat] + ' styles on sale</span></div>'; }
+      return head + nowRow(it);
+    }).join('') : '<div class="empty">Nothing has a crossed-out price on the store right now.</div>';
+    renderPick();
+    [].forEach.call(document.querySelectorAll('.ed'), updEd);
+  }
+  function nowRow(it) {
       var on = it.vs.filter(function (v) { return v.ca != null && v.ca > v.price; }), v = on[0];
       var pct = Math.round((1 - v.price / v.ca) * 100), margin = it.cost ? Math.round((1 - it.cost / v.price) * 100) : null;
       var mine = oneoff.filter(function (o) { return o.id === it.id; })[0];
@@ -568,9 +608,6 @@ s-app-nav { display: none; }
         (on.length === it.vs.length ? 'All sizes' : on.length + ' of ' + it.vs.length + ' sizes') + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold', (mine ? '<span class="tag hand">Changed</span>' : '') + '<span class="chev">\u203a</span>');
       if (nedit !== it.id) return row;
       return row.replace('class="prow"', 'class="prow open"') + editorHtml(it, mine || {price: v.price}, true);
-    }).join('') : '<div class="empty">Nothing has a crossed-out price on the store right now.</div>';
-    renderPick();
-    [].forEach.call(document.querySelectorAll('.ed'), updEd);
   }
   function renderPick() {
     var q = $('addq').value.trim().toLowerCase();
@@ -594,6 +631,7 @@ s-app-nav { display: none; }
     }).catch(function (e) { $('olist').insertAdjacentHTML('afterbegin', '<div class="empty bad">Couldn\'t save (' + esc((e && e.message) || e) + ').</div>'); });
   }
   // One set of handlers for every editor on the page.
+  $('tab-every').addEventListener('change', function (e) { if (e.target.id === 'nsort') { nsort = e.target.value; renderEvery(); } });
   $('tab-every').addEventListener('input', function (e) { var box = e.target.closest('.ed'); if (box) updEd(box); });
   $('tab-every').addEventListener('click', function (e) {
     var box = e.target.closest('.ed');
@@ -616,6 +654,8 @@ s-app-nav { display: none; }
       }
       return;
     }
+    var chip = e.target.closest('.chip');
+    if (chip) { ncat = chip.getAttribute('data-cat'); nedit = null; renderEvery(); return; }
     var rm = e.target.getAttribute && e.target.getAttribute('data-rm');
     if (rm) { oneoff = oneoff.filter(function (o) { return o.id !== rm; }); saveOneoff(); return; }
     var row = e.target.closest('.prow'); if (!row) return;
