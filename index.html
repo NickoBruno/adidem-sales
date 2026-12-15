@@ -234,6 +234,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .ed input { height: 32px; margin: 0; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; box-shadow: 0 0 0 1px var(--line); box-sizing: border-box; }
 .ed input.val { width: 96px; }
 .ed input[type=date] { width: 150px; }
+.ed input[type=time] { width: 112px; }
 .ed input.set { box-shadow: 0 0 0 1.5px var(--ink); }
 .ed .hint { color: var(--muted); font-size: 12px; }
 .ed .warn { color: var(--warn); font-size: 12px; }
@@ -350,6 +351,10 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     <label class="sw"><span id="blockst">Off</span><input type="checkbox" id="block"><i></i></label>
   </div>
   <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
+    <div><b>Schedule</b><p id="schinfo">Sales start and end on their own, every 15 minutes, even with this page closed.</p></div>
+  </div>
+  <div id="schbody" class="scl"></div>
+  <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
     <div><b>Sale collection</b><p id="scinfo">Checking the store's sale collection...</p></div>
   </div>
   <div id="scbody"></div>
@@ -449,7 +454,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     'id title productType tags publishedAt featuredMedia { preview { image { url(transform: {maxWidth: 120}) } } } ' +
     'variants(first: 60) { nodes { id price compareAtPrice inventoryQuantity selectedOptions { name value } inventoryItem { unitCost { amount } } } } } } }';
   var SOLD = 'query { shopifyqlQuery(query: "FROM sales SHOW net_items_sold, net_sales GROUP BY product_variant_id SINCE 2019-01-01 UNTIL today LIMIT 10000") { tableData { rows } parseErrors } }';
-  var INSTALL = '{ currentAppInstallation { id metafield(namespace: "$app", key: "sale_overrides") { value } oneoff: metafield(namespace: "$app", key: "oneoff_sales") { value } settings: metafield(namespace: "$app", key: "settings") { value } camps: metafield(namespace: "$app", key: "campaigns") { value } reviews: metafield(namespace: "$app", key: "reviews") { value } } }';
+  var INSTALL = '{ currentAppInstallation { id metafield(namespace: "$app", key: "sale_overrides") { value } oneoff: metafield(namespace: "$app", key: "oneoff_sales") { value } settings: metafield(namespace: "$app", key: "settings") { value } camps: metafield(namespace: "$app", key: "campaigns") { value } reviews: metafield(namespace: "$app", key: "reviews") { value } sched: metafield(namespace: "$app", key: "schedule_status") { value } } }';
   var SAVE = 'mutation($m: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $m) { userErrors { message } } }';
 
   function loadAll() {
@@ -463,7 +468,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       var by = {}; ((q.tableData && q.tableData.rows) || []).forEach(function (r) { by[String(r.product_variant_id)] = {u: Number(r.net_items_sold) || 0, n: Number(r.net_sales) || 0}; });
       return by;
     }).catch(function (e) { return {__err: (e && e.message) || String(e)}; });
-    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; var rvw = d.currentAppInstallation.reviews; reviews = rvw ? JSON.parse(rvw.value || '{}') : {}; renderSales(); }).catch(function () {});
+    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; var rvw = d.currentAppInstallation.reviews; reviews = rvw ? JSON.parse(rvw.value || '{}') : {}; var sch = d.currentAppInstallation.sched; showSchedule(sch ? JSON.parse(sch.value || 'null') : null); renderSales(); }).catch(function () {});
     return Promise.all([page(), soldP, instP]).then(function (res) { build(res[0], res[1]); });
   }
   function build(prods, sold) {
@@ -742,8 +747,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
         '<input type="number" min="1" class="val" data-f="val" value="' + esc(val) + '" placeholder="' + (mode === 'pct' ? '30' : '') + '">' +
         '<span class="ed-out"></span></div></div>' +
       '<div class="ed-sec"><div class="ed-lbl">Dates</div><div class="ed-row">' +
-        '<label>Starts <input type="date" data-f="start" value="' + esc(ex.start || ymd(new Date())) + '"></label>' +
-        '<label>Ends <input type="date" data-f="end" value="' + esc(ex.end || '') + '"></label><span class="hint">No end date if left empty</span></div></div>';
+        '<label>Starts <input type="date" data-f="start" value="' + esc(ex.start || ymd(new Date())) + '"><input type="time" data-f="startTime" value="' + esc(ex.startTime || '00:00') + '"></label>' +
+        '<label>Ends <input type="date" data-f="end" value="' + esc(ex.end || '') + '"><input type="time" data-f="endTime" value="' + esc(ex.endTime || '23:59') + '"></label><span class="hint">Toronto time. No end date if left empty.</span></div></div>';
     if (it.vs.length > 1) {
       h += '<div class="ed-sec"><div class="ed-lbl">Sizes <span class="hint">Leave a size empty to use the sale price above. Type its regular price to keep it at full price.</span></div>' +
         '<div class="ed-sz"><span class="hd">Size</span><span class="hd">In stock</span><span class="hd">On the store now</span><span class="hd">Sale price</span>' +
@@ -762,7 +767,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     var mode = box.getAttribute('data-mode'), val = box.querySelector('[data-f=val]').value.trim(), sizes = {}, n = 0;
     [].forEach.call(box.querySelectorAll('input[data-sz]'), function (x) { var v = x.value.trim(); x.classList.toggle('set', v !== ''); if (v !== '') { sizes[x.getAttribute('data-sz')] = Math.round(Number(v) * 100) / 100; n++; } });
     return {pct: mode === 'pct' && val ? Math.max(1, Math.min(R.maxOff, Number(val))) : null, price: mode === 'price' && val ? Math.round(Number(val) * 100) / 100 : null, sizes: n ? sizes : null,
-      start: box.querySelector('[data-f=start]').value || ymd(new Date()), end: box.querySelector('[data-f=end]').value || ''};
+      start: box.querySelector('[data-f=start]').value || ymd(new Date()), end: box.querySelector('[data-f=end]').value || '',
+      startTime: box.querySelector('[data-f=startTime]').value || '00:00', endTime: box.querySelector('[data-f=endTime]').value || '23:59'};
   }
   function updEd(box) {
     var it = byId(box.getAttribute('data-id')); if (!it) return;
@@ -896,7 +902,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       if (act === 'save') {
         var o = readEd(box);
         if (!o.pct && !o.price && !o.sizes) { box.querySelector('.ed-msg').textContent = 'Type a % off or a sale price first.'; box.querySelector('[data-f=val]').focus(); return; }
-        var rec = {id: it.id, start: o.start, end: o.end, at: new Date().toISOString()};
+        var rec = {id: it.id, start: o.start, end: o.end, startTime: o.startTime, endTime: o.endTime, at: new Date().toISOString()};
         if (o.price) rec.price = o.price; else if (o.pct) rec.pct = o.pct; if (o.sizes) rec.sizes = o.sizes;
         oneoff = oneoff.filter(function (x) { return x.id !== it.id; }).concat([rec]); closeEd(); saveOneoff(); return;
       }
@@ -998,6 +1004,16 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     }).catch(function (e) { $('scinfo').textContent = 'Couldn\'t check the sale collection (' + ((e && e.message) || e) + ').'; });
   }
 
+  // ---- Schedule: what the scheduled job (GitHub Actions, every 15 minutes) did last and will do next ----
+  function showSchedule(st) {
+    if (!st) { $('schinfo').textContent = 'Not running yet. Once it\'s set up, sales start and end on their own every 15 minutes, even with this page closed.'; return; }
+    var ago = Math.round((Date.now() - new Date(st.lastRun)) / 6e4), when = function (iso) { return new Date(iso).toLocaleString('en-CA', {timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); };
+    $('schinfo').innerHTML = (st.live ? '<b style="color:var(--ok)">Live.</b> ' : '<b>Practice.</b> ') + 'Last checked ' + (ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : when(st.lastRun)) + (ago > 60 ? ' <span style="color:var(--warn)">(late: check GitHub Actions)</span>' : '') + '.' +
+      (st.live ? '' : ' It works out what it would do; nothing changes in Shopify.');
+    $('schbody').innerHTML = (st.next && st.next.length ? '<b>Coming up</b><ul>' + st.next.map(function (n) { return '<li>' + esc(n.name) + ' ' + (n.what === 'start' ? 'starts' : 'ends') + ' ' + esc(when(n.at)) + ' \u00b7 ' + n.styles + ' style' + (n.styles === 1 ? '' : 's') + '</li>'; }).join('') + '</ul>' : '<p class="rules">Nothing scheduled. Agree prices for a sale, or set an everyday sale, and it shows here.</p>') +
+      (st.log && st.log.length ? '<b>Last runs</b><ul>' + st.log.slice(-5).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '');
+  }
+
   // ---- Settings: discount code blocking (practice) ----
   function showBlock() { $('block').checked = !!settings.blockCodes; $('blockst').textContent = settings.blockCodes ? 'On' : 'Off'; }
   $('block').addEventListener('change', function () {
@@ -1012,6 +1028,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   var ups = upcoming(), pick = [], campEdit = null;
   sale = ups[0];
   function campSale(c) { return {k: 'camp', y: Number(c.start.slice(0, 4)), date: c.start, end: c.end, name: c.name, camp: c}; }
+  var t12 = function (t) { var h = Number(t.slice(0, 2)), m = t.slice(3, 5); return (h % 12 || 12) + ':' + m + ' ' + (h < 12 ? 'am' : 'pm'); };
   var longD = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'}); };
   function renderSales() {
     var today = ymd(new Date());
@@ -1025,9 +1042,9 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
   function info() {
     $('saleinfo').innerHTML = sale.camp
-      ? esc(sale.name) + ': ' + esc(longD(sale.date)) + (sale.end ? ' to ' + esc(longD(sale.end)) : ', no end date') + ' \u00b7 ' + (sale.camp.mode === 'flat' ? (sale.camp.pct || 0) + '% off' : 'suggested prices') +
+      ? esc(sale.name) + ': ' + esc(longD(sale.date)) + ' ' + esc(t12(sale.camp.startTime || '00:00')) + (sale.end ? ' to ' + esc(longD(sale.end)) + ' ' + esc(t12(sale.camp.endTime || '23:59')) : ', no end date') + ' \u00b7 ' + (sale.camp.mode === 'flat' ? (sale.camp.pct || 0) + '% off' : 'suggested prices') +
         (sale.camp.cats && sale.camp.cats.length ? ' \u00b7 ' + esc(sale.camp.cats.join(', ')) : ' \u00b7 every category') + ' <button class="lnk" data-camp="edit">Edit campaign</button>'
-      : esc(sale.name) + ' starts ' + esc(new Date(sale.date + 'T12:00:00').toLocaleDateString('en-CA', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})) + '. Suggestions are worked out for that date.';
+      : esc(sale.name) + ': starts ' + esc(longD(sale.date)) + ' 12:00 am, ends ' + esc((function () { var e = new Date(sale.date + 'T00:00:00'); e.setHours(e.getHours() + (sale.k === 'bf' ? 96 : 100)); return longD(ymd(e)) + ' ' + t12(String(e.getHours()).padStart(2, '0') + ':00'); })()) + ' (Toronto). Suggestions are worked out for that date.';
   }
   function renderCampForm() {
     if (!campEdit) { $('campform').innerHTML = ''; return; }
@@ -1035,7 +1052,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     var tn = Object.keys(types).sort(function (a, b) { return types[b] - types[a]; });
     $('campform').innerHTML = '<div class="ed" style="margin:14px 0 0" data-camp-form="1">' +
       '<div class="ed-sec"><div class="ed-lbl">' + (c.id ? 'Edit campaign' : 'New campaign') + '</div><div class="ed-row"><input type="text" data-c="name" placeholder="Name, e.g. Valentine\'s 48-hour" value="' + esc(c.name || '') + '" style="flex:1;min-width:220px"></div></div>' +
-      '<div class="ed-sec"><div class="ed-lbl">Dates</div><div class="ed-row"><label>Starts <input type="date" data-c="start" value="' + esc(c.start || '') + '"></label><label>Ends <input type="date" data-c="end" value="' + esc(c.end || '') + '"></label></div></div>' +
+      '<div class="ed-sec"><div class="ed-lbl">Dates <span class="hint">Toronto time</span></div><div class="ed-row"><label>Starts <input type="date" data-c="start" value="' + esc(c.start || '') + '"><input type="time" data-c="startTime" value="' + esc(c.startTime || '00:00') + '"></label><label>Ends <input type="date" data-c="end" value="' + esc(c.end || '') + '"><input type="time" data-c="endTime" value="' + esc(c.endTime || '23:59') + '"></label></div></div>' +
       '<div class="ed-sec"><div class="ed-lbl">Discount</div><div class="ed-row"><div class="seg mini" data-c="mode"><button data-m="suggest"' + (c.mode !== 'flat' ? ' class="on"' : '') + '>Suggested per style</button><button data-m="flat"' + (c.mode === 'flat' ? ' class="on"' : '') + '>Same % for all</button></div>' +
         '<input type="number" class="val" data-c="pct" min="1" max="70" placeholder="%" value="' + esc(c.pct != null ? c.pct : '') + '"' + (c.mode === 'flat' ? '' : ' style="display:none"') + '>' +
         '<span class="hint">' + (c.mode === 'flat' ? 'Every style in it at this % off (35% margin floor still applies).' : 'Same rules as the yearly sales: season age, sizes left, how fast it sells, price vs similar styles.') + '</span></div></div>' +
