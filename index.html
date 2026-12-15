@@ -457,7 +457,7 @@ s-app-nav { display: none; }
     return '<span class="was">' + m2(v.ca) + '</span><span class="now">' + m2(v.price) + '</span><span class="mg">\u2212' + pct + '%' + (margin != null ? ' \u00b7 ' + margin + '% margin' : '') +
       (on.length < it.vs.length ? ' \u00b7 ' + on.length + ' of ' + it.vs.length + ' sizes' : '') + '</span>';
   }
-  var picking = null;
+  var picking = null, nedit = null;
   function renderEvery() {
     var today = ymd(new Date());
     // Saved one-off sales
@@ -475,11 +475,48 @@ s-app-nav { display: none; }
     $('nlist').innerHTML = now.length ? now.map(function (it) {
       var on = it.vs.filter(function (v) { return v.ca != null && v.ca > v.price; }), v = on[0];
       var pct = Math.round((1 - v.price / v.ca) * 100), margin = it.cost ? Math.round((1 - it.cost / v.price) * 100) : null;
-      return miniRow(it, '<span class="was">' + m2(v.ca) + '</span><span class="now">' + m2(v.price) + '</span><span class="mg">\u2212' + pct + '%' + (margin != null ? ' \u00b7 ' + margin + '% margin' : '') + '</span>',
-        (on.length === it.vs.length ? 'All sizes' : on.length + ' of ' + it.vs.length + ' sizes') + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold');
+      var mine = oneoff.filter(function (o) { return o.id === it.id; })[0];
+      var row = miniRow(it, '<span class="was">' + m2(v.ca) + '</span><span class="now">' + m2(v.price) + '</span><span class="mg">\u2212' + pct + '%' + (margin != null ? ' \u00b7 ' + margin + '% margin' : '') + '</span>',
+        (on.length === it.vs.length ? 'All sizes' : on.length + ' of ' + it.vs.length + ' sizes') + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + sellThrough(it) + '% sold', (mine ? '<span class="tag hand">Changed</span>' : '') + '<span class="chev">\u203a</span>');
+      if (nedit !== it.id) return row;
+      var ex = mine || {price: v.price};
+      var sizes = it.vs.map(function (z) { return esc(z.size || 'One size') + ' ' + (z.ca != null && z.ca > z.price ? m2(z.price) + ' (was ' + m2(z.ca) + ')' : m2(z.price) + ' full price') + ', ' + z.stock + ' left'; }).join(' \u00b7 ');
+      return row.replace('class="prow"', 'class="prow open"') + '<div class="detail"><p class="sizes" style="margin:0 0 10px">' + sizes + (it.cost ? ' \u00b7 cost ' + m2(it.cost) : '') + '</p>' +
+        '<div class="ctl"><span>%</span><input type="number" id="npct" min="1" max="70" value="' + esc(ex.pct != null ? ex.pct : '') + '"><span>or price $</span><input type="number" id="nprice" min="1" value="' + esc(ex.price != null ? ex.price : '') + '">' +
+        '<span>until</span><input type="date" id="nend" style="width:150px" value="' + esc(ex.end || '') + '"></div><p class="rules" id="nprev"></p>' +
+        '<div class="ctl"><button class="btn small primary" data-n="save">Save change</button><button class="btn small" data-n="end">End this sale</button>' +
+        '<button class="btn small" data-n="shop">Open in Shopify</button><button class="btn small" data-n="cancel">Close</button></div></div>';
     }).join('') : '<div class="empty">Nothing has a crossed-out price on the store right now.</div>';
+    prevN();
     renderPick();
   }
+  function prevN() {
+    var it = nedit && byId(nedit); if (!it || !$('nprev')) return;
+    var o = {pct: $('npct').value.trim(), price: $('nprice').value.trim()};
+    if (!o.pct && !o.price) { $('nprev').textContent = 'Type a % off or a sale price.'; return; }
+    if (o.price) o.pct = null; else o.price = null;
+    var p = oneOffPrice(it, o);
+    $('nprev').textContent = 'Every size at ' + m2(p.sale) + ' (\u2212' + p.pct + '% off ' + m2(it.price) + (p.margin != null ? ', ' + p.margin + '% margin' : '') + ')' + (p.held ? '. Held at the 35% lowest margin.' : '.');
+  }
+  $('nlist').addEventListener('input', function (e) { if (e.target.id === 'npct' && e.target.value) $('nprice').value = ''; if (e.target.id === 'nprice' && e.target.value) $('npct').value = ''; prevN(); });
+  $('nlist').addEventListener('click', function (e) {
+    var n = e.target.getAttribute && e.target.getAttribute('data-n');
+    if (n && nedit) {
+      var it = byId(nedit);
+      if (n === 'cancel') { nedit = null; renderEvery(); return; }
+      if (n === 'shop') { open('shopify://admin/products/' + nedit.split('-')[0], '_top'); return; }
+      if (n === 'end') { $('nprev').innerHTML = '<b>Practice: nothing changed in Shopify.</b> For real, every size of ' + esc(it.p + (it.c ? ' \u00b7 ' + it.c : '')) + ' would go back to ' + m2(it.price) + ' and the crossed-out price would come off.'; return; }
+      if (n === 'save') {
+        var pct = $('npct').value.trim(), price = $('nprice').value.trim(); if (!pct && !price) { prevN(); return; }
+        var o = {id: nedit, start: ymd(new Date()), end: $('nend').value || '', at: new Date().toISOString()};
+        if (price) o.price = Math.round(Number(price) * 100) / 100; else o.pct = Math.max(1, Math.min(R.maxOff, Number(pct)));
+        oneoff = oneoff.filter(function (x) { return x.id !== nedit; }).concat([o]); nedit = null; saveOneoff(); return;
+      }
+    }
+    if (e.target.closest('.detail')) return;
+    var row = e.target.closest('.prow'); if (!row) return;
+    var id = row.getAttribute('data-id'); nedit = nedit === id ? null : id; renderEvery();
+  });
   function renderPick() {
     var q = $('addq').value.trim().toLowerCase();
     if (!q && !picking) { $('pick').innerHTML = ''; return; }
