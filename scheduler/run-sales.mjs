@@ -14,6 +14,8 @@
 //   (Black Friday: 96 hours); campaigns and everyday sales use their own start/end date and time (default 12:00 am
 //   start, 11:59 pm end).
 //
+// TEST ONLY: if the app's Settings > Schedule names one sale ($app.settings.liveOnly = "camp-<id>" etc.), live mode touches
+// only that sale; every other sale is left alone (not started, not ended) until the picker is set back to "Everything".
 // PRACTICE unless the repo variable SALES_LIVE is "true": it works out what it would do and writes only a status
 // note ($app.schedule_status) that the page shows. Going live needs write_products on the app and Nicko's OK.
 // Secrets: SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET (Adidem Sales, Dev Dashboard). Never printed.
@@ -49,7 +51,8 @@ const READ = `{ currentAppInstallation { id accessScopes { handle }
   reviews: metafield(namespace: "$app", key: "reviews") { value }
   camps: metafield(namespace: "$app", key: "campaigns") { value }
   oneoff: metafield(namespace: "$app", key: "oneoff_sales") { value }
-  state: metafield(namespace: "$app", key: "sale_state") { value } } }`;
+  state: metafield(namespace: "$app", key: "sale_state") { value }
+  settings: metafield(namespace: "$app", key: "settings") { value } } }`;
 const PRODUCTS = `query($ids: [ID!]!) { nodes(ids: $ids) { ... on Product { id title
   variants(first: 100) { nodes { id price compareAtPrice selectedOptions { name value } inventoryItem { unitCost { amount } } } } } } }`;
 const BULK = `mutation($productId: ID!, $variants: [ProductVariantsBulkInput!]!) { productVariantsBulkUpdate(productId: $productId, variants: $variants) { userErrors { field message } } }`;
@@ -123,7 +126,8 @@ export function targets(style, product) {
       else p = base.none ? reg : base.sale;
       p = Math.min(p, reg);
     }
-    out[v.id] = p < reg ? {price: p.toFixed(2), compareAtPrice: reg.toFixed(2)} : {price: reg.toFixed(2), compareAtPrice: null};
+    if (p >= (Number(v.price) || 0)) continue; // never raise a price: sizes already this low (or lower) are left as they are
+    out[v.id] = {price: p.toFixed(2), compareAtPrice: reg.toFixed(2)};
   }
   return out;
 }
@@ -138,7 +142,11 @@ export async function run() {
   state.active = state.active || {}; state.done = state.done || {};
   const canWrite = (d.accessScopes || []).some((s) => s.handle === 'write_products');
   if (LIVE && !canWrite) throw new Error('SALES_LIVE is on but the app has no write_products permission yet. Nothing changed.');
-  const ws = windows(data), held = {}; // variant id -> sale key holding it
+  const only = (parse(d.settings, {}) || {}).liveOnly || '';
+  const all = windows(data), held = {}; // variant id -> sale key holding it
+  // Test only (live): just the chosen sale. Practice still works out everything.
+  const ws = LIVE && only ? all.filter((w) => w.key === only) : all;
+  if (LIVE && only) say(`Test only: live for ${ws[0] ? ws[0].name : 'a sale that no longer exists'}; every other sale is left alone.`);
   const num = (gid) => String(gid).split('/').pop(), vgid = (n) => 'gid://shopify/ProductVariant/' + n, pgid = (n) => 'gid://shopify/Product/' + n;
   const vidsOf = (a) => Object.values(a.byProduct || {}).flat();
   for (const [k, a] of Object.entries(state.active)) for (const v of vidsOf(a)) held[vgid(v)] = k;
@@ -207,7 +215,7 @@ export async function run() {
     if (w.end && !state.done[w.key] && NOW < w.end) next.push({name: w.name, what: 'end', at: w.end.toISOString(), styles: w.styles.length});
   }
   next.sort((a, b) => a.at.localeCompare(b.at));
-  const status = {lastRun: NOW.toISOString(), live: LIVE, canWrite, running: Object.keys(state.active), next: next.slice(0, 8), log: log.slice(-20)};
+  const status = {lastRun: NOW.toISOString(), live: LIVE, canWrite, only: LIVE && only ? (ws[0] ? ws[0].name : only) : '', running: Object.keys(state.active), next: next.slice(0, 8), log: log.slice(-20)};
   // Keep only small things in state (128KB limit): drop done entries older than a year.
   for (const [k, t] of Object.entries(state.done)) if (NOW - new Date(t) > 366 * 864e5) delete state.done[k];
   await gql(SET, {m: [

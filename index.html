@@ -353,6 +353,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
     <div><b>Schedule</b><p id="schinfo">Sales start and end on their own, every 15 minutes, even with this page closed.</p></div>
   </div>
+  <div id="schonly" class="ed-row" style="margin:10px 0"></div>
   <div id="schbody" class="scl"></div>
   <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
     <div><b>Sale collection</b><p id="scinfo">Checking the store's sale collection...</p></div>
@@ -468,7 +469,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       var by = {}; ((q.tableData && q.tableData.rows) || []).forEach(function (r) { by[String(r.product_variant_id)] = {u: Number(r.net_items_sold) || 0, n: Number(r.net_sales) || 0}; });
       return by;
     }).catch(function (e) { return {__err: (e && e.message) || String(e)}; });
-    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; var rvw = d.currentAppInstallation.reviews; reviews = rvw ? JSON.parse(rvw.value || '{}') : {}; var sch = d.currentAppInstallation.sched; showSchedule(sch ? JSON.parse(sch.value || 'null') : null); renderSales(); }).catch(function () {});
+    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; var rvw = d.currentAppInstallation.reviews; reviews = rvw ? JSON.parse(rvw.value || '{}') : {}; var sch = d.currentAppInstallation.sched; showSchedule(sch ? JSON.parse(sch.value || 'null') : null); renderOnly(); renderSales(); }).catch(function () {});
     return Promise.all([page(), soldP, instP]).then(function (res) { build(res[0], res[1]); });
   }
   function build(prods, sold) {
@@ -1008,12 +1009,29 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   function showSchedule(st) {
     if (!st) { $('schinfo').textContent = 'Not running yet. Once it\'s set up, sales start and end on their own every 15 minutes, even with this page closed.'; return; }
     var ago = Math.round((Date.now() - new Date(st.lastRun)) / 6e4), when = function (iso) { return new Date(iso).toLocaleString('en-CA', {timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); };
-    $('schinfo').innerHTML = (st.live ? '<b style="color:var(--ok)">Live.</b> ' : '<b>Practice.</b> ') + 'Last checked ' + (ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : when(st.lastRun)) + (ago > 60 ? ' <span style="color:var(--warn)">(late: check GitHub Actions)</span>' : '') + '.' +
+    $('schinfo').innerHTML = (st.live ? '<b style="color:var(--ok)">Live' + (st.only ? ' for ' + esc(st.only) + ' only' : '') + '.</b> ' : '<b>Practice.</b> ') + 'Last checked ' + (ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : when(st.lastRun)) + (ago > 60 ? ' <span style="color:var(--warn)">(late: check GitHub Actions)</span>' : '') + '.' +
       (st.live ? '' : ' It works out what it would do; nothing changes in Shopify.') +
       (st.canWrite ? ' Permission to change prices: <b style="color:var(--ok)">yes</b>.' : ' Permission to change prices: <b>not yet</b>.');
     $('schbody').innerHTML = (st.next && st.next.length ? '<b>Coming up</b><ul>' + st.next.map(function (n) { return '<li>' + esc(n.name) + ' ' + (n.what === 'start' ? 'starts' : 'ends') + ' ' + esc(when(n.at)) + ' \u00b7 ' + n.styles + ' style' + (n.styles === 1 ? '' : 's') + '</li>'; }).join('') + '</ul>' : '<p class="rules">Nothing scheduled. Agree prices for a sale, or set an everyday sale, and it shows here.</p>') +
       (st.log && st.log.length ? '<b>Last runs</b><ul>' + st.log.slice(-5).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '');
   }
+
+  // ---- Test only: when the job is live, it touches just this one sale (saved in $app.settings.liveOnly) ----
+  function renderOnly() {
+    var opts = [['', 'Everything']].concat(camps.map(function (c) { return ['camp-' + c.id, c.name || 'Campaign']; }), ups.map(function (u) { return [u.k + '-' + u.y, u.name + ' ' + u.y]; }));
+    var cur = settings.liveOnly || '';
+    if (cur && !opts.some(function (o) { return o[0] === cur; })) opts.push([cur, 'A sale that was deleted']);
+    $('schonly').innerHTML = '<label>Live for <select id="liveonly">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>' +
+      '<span class="hint">' + (cur ? 'Test only: when live, only this sale changes prices. Everything else waits.' : 'When live, every sale here changes prices on time.') + '</span>';
+  }
+  $('schonly').addEventListener('change', function (e) {
+    if (e.target.id !== 'liveonly') return;
+    settings.liveOnly = e.target.value; settings.at = new Date().toISOString(); renderOnly();
+    if (!installId) return;
+    gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'settings', type: 'json', value: JSON.stringify(settings)}]}).then(function (d) {
+      var x = d.metafieldsSet.userErrors[0]; if (x) throw new Error(x.message);
+    }).catch(function (x) { $('schonly').querySelector('.hint').textContent = 'Couldn\'t save that (' + ((x && x.message) || x) + ').'; });
+  });
 
   // ---- Settings: discount code blocking (practice) ----
   function showBlock() { $('block').checked = !!settings.blockCodes; $('blockst').textContent = settings.blockCodes ? 'On' : 'Off'; }
@@ -1063,6 +1081,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
         (c.id ? '<button class="lnk" data-camp="del">Delete campaign</button>' : '') + '</div><p class="ed-msg" id="campmsg"></p></div>';
   }
   function saveCamps() {
+    renderOnly();
     if (!installId) return;
     gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'campaigns', type: 'json', value: JSON.stringify(camps)}]}).then(function (d) {
       var e = d.metafieldsSet.userErrors[0]; if (e) throw new Error(e.message);
