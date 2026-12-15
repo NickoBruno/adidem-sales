@@ -1,0 +1,27 @@
+# Adidem Sales scheduler: starts and ends sales on time. Copy of the source in onlymoeen/Adidem-OS
+# (shopify-sales/scheduler/workflow/sales-schedule.yml); lives in NickoBruno/adidem-sales/.github/workflows/.
+# Practice until the repo variable SALES_LIVE is set to true (and the app has write_products).
+name: Sales schedule
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+concurrency:
+  group: sales-schedule
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scheduler/run-sales.mjs
+        env:
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          SALES_LIVE: ${{ vars.SALES_LIVE }}
