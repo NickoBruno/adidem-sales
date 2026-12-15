@@ -278,10 +278,10 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
      Source of truth: onlymoeen/Adidem-OS shopify-sales/index.html; hosted on GitHub Pages (NickoBruno/adidem-sales). -->
 <div class="wrap">
 <h1>Sales</h1>
-<div class="seg tabs" id="tabs"><button class="on" data-t="events">Sale events</button><button data-t="every">Everyday sales</button><button data-t="results">Results</button></div>
+<div class="seg tabs" id="tabs"><button class="on" data-t="every">Everyday sales</button><button data-t="events">Sale events</button><button data-t="results">Results</button></div>
 <div class="banner"><div><b>Practice mode.</b> Prices here are suggestions and your own changes; Start and End send nothing to Shopify. All sales run from here, Boxing Day included; prices change in Shopify once this is switched on.</div></div>
 
-<div id="tab-events">
+<div id="tab-events" style="display:none">
 <div class="panel">
   <h3>Which sale</h3>
   <div class="seg" id="sales"></div>
@@ -307,7 +307,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 </div>
 </div>
 
-<div id="tab-every" style="display:none">
+<div id="tab-every">
 <div class="panel" id="warnpanel" style="display:none">
   <h3>Needs a look <span class="count" id="wcount2"></span></h3>
   <div id="warns"></div>
