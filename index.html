@@ -216,6 +216,25 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
 .sw input:checked + i { background: var(--ok); }
 .sw input:checked + i::after { left: 21px; }
+.sp2 { display: flex; flex-direction: column; gap: 10px; }
+.sp2-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 170px) auto auto; gap: 8px; }
+.sp2-bar input, .sp2-bar select { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; box-sizing: border-box; width: 100%; margin: 0; }
+.sp2-sum { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; font-size: 12px; color: var(--muted); }
+.sp2-sum b { color: var(--ink); font-weight: 600; font-size: 13px; } .sp2-sum .lnk { font-size: 12px; }
+.sp2-list { max-height: 380px; overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.sp2-g + .sp2-g { border-top: 1px solid var(--line); }
+.sp2-p, .sp2-r { display: grid; align-items: center; gap: 10px; cursor: pointer; color: var(--ink); }
+.sp2-p { grid-template-columns: 18px 36px minmax(0, 1fr) auto; padding: 8px 14px; }
+.sp2-p img, .sp2-p .ph { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; background: var(--fill); }
+.sp2-p .t { font-size: 13px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sp2-p small { display: block; font-size: 11px; color: var(--muted); }
+.sp2-c { padding: 0 14px 6px 74px; }
+.sp2-r { grid-template-columns: 18px minmax(0, 1fr) auto 52px; height: 32px; font-size: 13px; border-top: 1px solid var(--line); }
+.sp2-r .n { font-size: 11px; color: var(--muted); }
+.sp2-p .pr, .sp2-r .pr { font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.sp2-p:hover, .sp2-r:hover { background: var(--fill); }
+.sp2 input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.sp2-empty { margin: 0; padding: 18px; font-size: 13px; color: var(--muted); text-align: center; }
+@media (max-width: 560px) { .sp2-bar { grid-template-columns: 1fr 1fr; } .sp2-bar input, .sp2-bar #spcoll { grid-column: 1 / -1; } .sp2-c { padding-left: 42px; } }
 .sp-pick { display: flex; flex-direction: column; gap: 10px; }
 .sp-got { display: flex; flex-wrap: wrap; gap: 6px; }
 .sp-chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 4px 0 4px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 13px; color: var(--ink); max-width: 100%; }
@@ -1296,7 +1315,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     }).join('') + '</div>';
     box.onclick = function (e) { var ed = e.target.closest('[data-edit]'), r = e.target.closest('[data-act]'); if (!r) return; var a = xs[Number(r.getAttribute('data-act'))];
       sale = a.sl; open = null;
-      if (ed && a.camp) { campEdit = JSON.parse(JSON.stringify(a.camp)); renderSales(); if (items.length) render(); var f = $('campform'); if (f) f.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
+      if (ed && a.camp) { spF = {q: '', cat: '', ssn: '', coll: '', only: !!(a.camp.styles || []).length}; campEdit = JSON.parse(JSON.stringify(a.camp)); renderSales(); if (items.length) render(); var f = $('campform'); if (f) f.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
       campEdit = null; renderSales(); if (items.length) render();
       var w = ed ? $('review') : $('sales'); if (w) w.scrollIntoView({block: 'start', behavior: 'smooth'}); };
     box.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ac-row')) { e.preventDefault(); e.target.click(); } };
@@ -1377,12 +1396,63 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
           : '<div class="chips">' + tn.map(function (t) { return '<button class="chip' + ((c.cats || []).indexOf(t) >= 0 ? ' on' : '') + '" data-cat="' + esc(t) + '">' + esc(t) + '<span>' + types[t] + '</span></button>'; }).join('') + '</div>') + '</div>' +
       '<div class="ed-act"><button class="btn small primary" data-camp="save">Save campaign</button><button class="btn small" data-camp="cancel">Cancel</button><span class="sp"></span>' +
         (c.id ? '<button class="lnk" data-camp="del">Delete campaign</button>' : '') + '</div><p class="ed-msg" id="campmsg"></p></div>';
+    renderSpList(); if (c.scope === 'styles') loadColls();
   }
+  // Style picker (Nicko, 23 Dec 2026): a checklist for picking many styles. Search + category + season filters, grouped by product
+  // (tick the product to take every colour), "Select all shown", and "Picked only" to review what's in. No chips pile-up.
+  var spF = {q: '', cat: '', ssn: '', only: false, coll: ''};
+  // Collections from Shopify (Nicko, 23 Dec 2026): pick a collection to filter the list to its products, then "Select all shown".
+  var COLLS = 'query { collections(first: 250, sortKey: TITLE) { nodes { id title productsCount { count } } } }';
+  var COLLP = 'query($id: ID!, $after: String) { collection(id: $id) { products(first: 250, after: $after) { pageInfo { hasNextPage endCursor } nodes { id } } } }';
+  var colls = null, collProds = {}, collErr = '';
+  function loadColls() { if (colls || collErr === 'loading') return; collErr = 'loading';
+    gql(COLLS).then(function (d) { colls = (d.collections && d.collections.nodes) || []; collErr = ''; refreshSpBar(); }).catch(function (e) { collErr = (e && e.message) || 'error'; colls = []; refreshSpBar(); }); }
+  function loadCollProds(id) { if (collProds[id]) return Promise.resolve(collProds[id]); var set = {};
+    function page(after) { return gql(COLLP, {id: id, after: after || null}).then(function (d) { var pr = d.collection && d.collection.products; if (!pr) return set;
+      pr.nodes.forEach(function (n) { set[n.id.split('/').pop()] = 1; }); return pr.pageInfo.hasNextPage ? page(pr.pageInfo.endCursor) : set; }); }
+    return page().then(function (x) { collProds[id] = x; return x; }); }
+  function collOpts() { var cur = spF.coll;
+    if (!colls) return '<option value="">' + (collErr && collErr !== 'loading' ? 'Collections unavailable' : 'Loading collections\u2026') + '</option>';
+    return '<option value="">All collections</option>' + colls.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === cur ? ' selected' : '') + '>' + esc(c.title) + (c.productsCount ? ' (' + c.productsCount.count + ')' : '') + '</option>'; }).join(''); }
+  function refreshSpBar() { var el = $('spcoll'); if (el) el.innerHTML = collOpts(); }
   function stylePicker(c) {
-    var got = (c.styles || []).map(byIdS).filter(Boolean);
-    return '<div class="sp-pick">' + (got.length ? '<div class="sp-got">' + got.map(function (it) { return '<span class="sp-chip">' + (it.img ? '<img src="' + esc(it.img) + '" alt="">' : '') + '<span>' + esc(it.p) + (it.c ? ' \u00b7 ' + esc(it.c) : '') + '</span><button type="button" data-unpick="' + esc(it.id) + '" aria-label="Take out">\u00d7</button></span>'; }).join('') + '</div>' : '') +
-      '<input type="search" id="spq" placeholder="Search a style or colour to add" autocomplete="off"><div id="spres" class="sp-res"></div></div>';
+    var cats = {}, ssns = {}; items.forEach(function (it) { if (it.price > 0 && it.onHand > 0) { cats[it.type || 'Other'] = 1; ssns[seasonLabel(it)] = 1; } });
+    var opt = function (v, t, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+    return '<div class="sp2">' +
+      '<div class="sp2-bar"><input type="search" id="spq" placeholder="Search styles or colours" autocomplete="off" value="' + esc(spF.q) + '">' +
+        '<select id="spcoll" aria-label="Collection">' + collOpts() + '</select>' +
+        '<select id="spcat" aria-label="Category">' + opt('', 'All categories', spF.cat) + Object.keys(cats).sort().map(function (k) { return opt(k, k, spF.cat); }).join('') + '</select>' +
+        '<select id="spssn" aria-label="Season">' + opt('', 'All seasons', spF.ssn) + Object.keys(ssns).sort().reverse().map(function (k) { return opt(k, k, spF.ssn); }).join('') + '</select></div>' +
+      '<div class="sp2-sum" id="spsum"></div><div class="sp2-list" id="splist"></div></div>';
   }
+  function spShown() {
+    var q = spF.q.trim().toLowerCase(), picked = campEdit.styles || [];
+    var cs = spF.coll ? collProds[spF.coll] : null; if (spF.coll && !cs) return [];
+    return items.filter(function (it) { return it.price > 0 && it.onHand > 0 && hit(it, q) && (!cs || cs[it.id.split('-')[0]]) && (!spF.cat || (it.type || 'Other') === spF.cat) && (!spF.ssn || seasonLabel(it) === spF.ssn) && (!spF.only || picked.indexOf(it.id) >= 0); });
+  }
+  function renderSpList() {
+    var box = $('splist'); if (!box || !campEdit) return;
+    var picked = campEdit.styles || [], shown = spShown(), groups = [], byP = {};
+    shown.forEach(function (it) { var k = it.id.split('-')[0]; if (!byP[k]) groups.push(byP[k] = {k: k, name: it.p, img: it.img, list: []}); byP[k].list.push(it); });
+    var nShownPicked = shown.filter(function (it) { return picked.indexOf(it.id) >= 0; }).length;
+    $('spsum').innerHTML = '<b>' + picked.length + ' picked</b>' +
+      '<button type="button" class="lnk" data-sp="only">' + (spF.only ? 'Show all styles' : 'Show picked only') + '</button>' +
+      (shown.length && nShownPicked < shown.length ? '<button type="button" class="lnk" data-sp="all">Select all ' + shown.length + ' shown</button>' : '') +
+      (nShownPicked ? '<button type="button" class="lnk" data-sp="none">Clear ' + (nShownPicked === picked.length ? 'all' : nShownPicked + ' shown') + '</button>' : '');
+    if (spF.coll && !collProds[spF.coll]) { box.innerHTML = '<p class="sp2-empty">Loading the collection\u2026</p>'; return; }
+    if (!groups.length) { box.innerHTML = '<p class="sp2-empty">' + (spF.only ? 'Nothing picked yet.' : 'No style in stock matches.') + '</p>'; return; }
+    box.innerHTML = groups.map(function (g) {
+      var n = g.list.filter(function (it) { return picked.indexOf(it.id) >= 0; }).length, multi = g.list.length > 1;
+      var head = '<label class="sp2-p"><input type="checkbox" data-spp="' + esc(g.k) + '"' + (n === g.list.length ? ' checked' : '') + (n && n < g.list.length ? ' data-mixed="1"' : '') + '>' +
+        (g.img ? '<img src="' + esc(g.img) + '" alt="">' : '<span class="ph"></span>') + '<span class="t">' + esc(g.name) + (multi ? '' : (g.list[0].c ? ' \u00b7 ' + esc(g.list[0].c) : '')) + '<small>' +
+        esc(multi ? g.list.length + ' colours' + (n ? ' \u00b7 ' + n + ' picked' : '') : (g.list[0].type || 'Other') + ' \u00b7 ' + g.list[0].onHand + ' left') + '</small></span><span class="pr">' + m0(g.list[0].price) + '</span></label>';
+      return '<div class="sp2-g">' + head + (multi ? '<div class="sp2-c">' + g.list.map(function (it) { var on = picked.indexOf(it.id) >= 0;
+        return '<label class="sp2-r"><input type="checkbox" data-spi="' + esc(it.id) + '"' + (on ? ' checked' : '') + '><span class="t">' + esc(it.c || 'Default') + '</span><span class="n">' + it.onHand + ' left</span><span class="pr">' + m0(it.price) + '</span></label>'; }).join('') + '</div>' : '') + '</div>';
+    }).join('');
+    [].forEach.call(box.querySelectorAll('[data-mixed]'), function (x) { x.indeterminate = true; });
+  }
+  function spSet(ids, on) { var cur = campEdit.styles || [];
+    campEdit.styles = on ? cur.concat(ids.filter(function (id) { return cur.indexOf(id) < 0; })) : cur.filter(function (id) { return ids.indexOf(id) < 0; }); renderSpList(); }
   function byIdS(id) { for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i]; return null; }
   function styleResults() {
     var box = $('spres'), q = ($('spq') || {}).value; if (!box) return; q = String(q || '').trim().toLowerCase();
@@ -1402,17 +1472,20 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   $('tab-events').addEventListener('click', function (e) {
     var b = e.target.closest('#sales button');
     if (b) {
-      if (b.getAttribute('data-new')) { campEdit = {mode: 'flat', scope: 'styles', styles: [], cats: [], start: ymd(new Date())}; renderSales(); var nm = $('campform').querySelector('[data-c="name"]'); if (nm) { nm.focus(); nm.scrollIntoView({block: 'center', behavior: 'smooth'}); } return; }
+      if (b.getAttribute('data-new')) { spF = {q: '', cat: '', ssn: '', only: false, coll: ''}; campEdit = {mode: 'flat', scope: 'styles', styles: [], cats: [], start: ymd(new Date())}; renderSales(); var nm = $('campform').querySelector('[data-c="name"]'); if (nm) { nm.focus(); nm.scrollIntoView({block: 'center', behavior: 'smooth'}); } return; }
       sale = pick[Number(b.getAttribute('data-i'))]; campEdit = null; open = null; renderSales(); if (items.length) render(); return;
     }
     var ca = e.target.getAttribute && e.target.getAttribute('data-camp');
     var form = $('campform').querySelector('.ed');
-    if (ca === 'edit') { campEdit = JSON.parse(JSON.stringify(sale.camp)); renderCampForm(); return; }
+    if (ca === 'edit') { spF = {q: '', cat: '', ssn: '', coll: '', only: !!(sale.camp.styles || []).length}; campEdit = JSON.parse(JSON.stringify(sale.camp)); renderCampForm(); return; }
     if (ca === 'yend') { yEditing = true; info(); return; }
     if (ca === 'yendcancel') { yEditing = false; info(); return; }
     if (ca === 'yendreset') { saveYEnd(null); return; }
     if (ca === 'yendsave') { var yd = $('yed').value, yt = $('yet').value || '00:00'; if (!yd || yd + ' ' + yt <= sale.date + ' 00:00') { $('yed').focus(); return; } saveYEnd(yd + ' ' + yt); return; }
     if (!form || !form.contains(e.target)) return;
+    var spb = e.target.closest('[data-sp]'); if (spb) { var w = spb.getAttribute('data-sp');
+      if (w === 'only') { spF.only = !spF.only; renderSpList(); } else spSet(spShown().map(function (it) { return it.id; }), w === 'all'); return; }
+    if (e.target.closest('.sp2-list')) return;
     var sc = e.target.closest('[data-s]'); if (sc) { readCamp(form); campEdit.scope = sc.getAttribute('data-s'); campEdit.styles = campEdit.styles || []; renderCampForm(); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { readCamp(form); var qv = $('spq').value; campEdit.styles = (campEdit.styles || []).concat([pk.getAttribute('data-pick')]); renderCampForm(); $('spq').value = qv; $('spq').focus(); styleResults(); return; }
     var up = e.target.closest('[data-unpick]'); if (up) { readCamp(form); var u = up.getAttribute('data-unpick'); campEdit.styles = (campEdit.styles || []).filter(function (x) { return x !== u; }); renderCampForm(); return; }
@@ -1431,7 +1504,14 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       sale = campSale(c); campEdit = null; saveCamps(); autoAgree(c); renderSales(); if (items.length) render(); return;
     }
   });
-  $('tab-events').addEventListener('input', function (e) { if (e.target.id === 'spq') styleResults(); });
+  $('tab-events').addEventListener('input', function (e) { if (e.target.id === 'spq') { spF.q = e.target.value; renderSpList(); } });
+  $('tab-events').addEventListener('change', function (e) {
+    if (e.target.id === 'spcat') { spF.cat = e.target.value; renderSpList(); return; }
+    if (e.target.id === 'spcoll') { spF.coll = e.target.value; renderSpList(); if (spF.coll) { var want = spF.coll; loadCollProds(want).then(function () { if (spF.coll === want) renderSpList(); }).catch(function (er) { if (spF.coll === want && $('splist')) $('splist').innerHTML = '<p class="sp2-empty">Couldn\u2019t read that collection (' + esc((er && er.message) || er) + ').</p>'; }); } return; }
+    if (e.target.id === 'spssn') { spF.ssn = e.target.value; renderSpList(); return; }
+    var pi = e.target.getAttribute && e.target.getAttribute('data-spi'); if (pi) { spSet([pi], e.target.checked); return; }
+    var pp = e.target.getAttribute && e.target.getAttribute('data-spp'); if (pp) { spSet(spShown().filter(function (it) { return it.id.split('-')[0] === pp; }).map(function (it) { return it.id; }), e.target.checked); return; }
+  });
   function readCamp(form) {
     form.querySelectorAll('[data-c]').forEach(function (x) { if (x.tagName === 'INPUT') campEdit[x.getAttribute('data-c')] = x.value.trim(); });
   }
