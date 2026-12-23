@@ -86,10 +86,11 @@ export function windows(data) {
     if (!agreed.length) continue;
     let name, start, end;
     const m = key.match(/^(aug|bf|box)-(\d{4})$/);
-    if (m) { name = `${YEARLY[m[1]]} ${m[2]}`; start = torontoToUtc(saleDate(m[1], +m[2]), '00:00'); end = new Date(start.getTime() + (m[1] === 'bf' ? 96 : 100) * 3600e3); }
+    if (m) { name = `${YEARLY[m[1]]} ${m[2]}`; start = torontoToUtc(saleDate(m[1], +m[2]), '00:00'); const own = ((data.settings || {}).saleEnds || {})[key]; // your own end date, if set in the app
+      end = own ? torontoToUtc(own.slice(0, 10), own.slice(11, 16) || '00:00') : new Date(start.getTime() + (m[1] === 'bf' ? 96 : 100) * 3600e3); }
     else { const c = (data.camps || []).find((x) => 'camp-' + x.id === key); if (!c) continue;
       name = c.name; start = torontoToUtc(c.start, c.startTime || '00:00'); end = c.end ? torontoToUtc(c.end, c.endTime || '23:59') : null; }
-    out.push({key, name, start, end, kind: 'event', styles: agreed.map(([id, a]) => ({id, price: a.price}))});
+    out.push({key, name, start, end, kind: 'event', styles: agreed.map(([id, a]) => ({id, price: a.price, sizes: a.sizes || null}))});
   }
   for (const o of data.oneoff || []) {
     if (!o.start) continue;
@@ -119,7 +120,7 @@ export function targets(style, product) {
   const stylePrice = regOf(vs[0]);
   for (const v of vs) {
     const reg = regOf(v); let p;
-    if (style.price != null) p = Math.min(Number(style.price), reg);
+    if (style.price != null) p = Math.min(Number(style.sizes && style.sizes[v.id] != null ? style.sizes[v.id] : style.price), reg); // a size priced on its own wins (Nicko, 23 Dec 2026)
     else {
       const o = style.o, base = oneOffPrice(stylePrice, cost, o);
       if (o.sizes && o.sizes[v.id] != null) { p = Number(o.sizes[v.id]); if (cost && p < reg) { const f = cost / (1 - R.minMargin / 100); if (p < f) p = Math.ceil(f / R.round) * R.round; } }
@@ -136,7 +137,7 @@ export function targets(style, product) {
 export async function run() {
   const d = (await gql(READ)).currentAppInstallation;
   const parse = (m, def) => { try { return m ? JSON.parse(m.value) : def; } catch (_) { return def; } };
-  const data = {reviews: parse(d.reviews, {}), camps: parse(d.camps, []), oneoff: parse(d.oneoff, [])};
+  const data = {reviews: parse(d.reviews, {}), camps: parse(d.camps, []), oneoff: parse(d.oneoff, []), settings: parse(d.settings, {})};
   const stateKey = LIVE ? 'sale_state' : 'sale_state_practice';
   let state = LIVE ? parse(d.state, {}) : parse((await gql(GETMF, {k: stateKey})).currentAppInstallation.metafield, {});
   state.active = state.active || {}; state.done = state.done || {};
