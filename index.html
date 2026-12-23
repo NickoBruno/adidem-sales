@@ -216,6 +216,15 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
 .sw input:checked + i { background: var(--ok); }
 .sw input:checked + i::after { left: 21px; }
+.when { display: flex; flex-direction: column; gap: 10px; }
+.when-row { display: grid; grid-template-columns: 48px auto auto 1fr; align-items: center; gap: 8px; } .when-row .when-q { grid-column: 2 / -1; margin-left: 0; }
+.when-l { width: 48px; font-size: 13px; color: var(--muted); }
+.when input[type=date], .when .tsel { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; margin: 0; width: auto !important; cursor: pointer; }
+.when input[type=date] { min-width: 150px; } .when .tsel { min-width: 170px; }
+.when-q { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 4px; }
+.wchip { height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; } .wchip:hover { background: var(--fill); }
+.when-sum { margin: 2px 0 0 56px; font-size: 13px; color: var(--ink); } @media (max-width: 560px) { .when-sum { margin-left: 0; } } .when-sum.bad { color: var(--bad); }
+@media (max-width: 560px) { .when-row { grid-template-columns: 1fr 1fr; } .when-l { grid-column: 1 / -1; } .when-row .when-q { grid-column: 1 / -1; } .when input[type=date], .when .tsel { min-width: 0; width: 100% !important; } }
 .sp2 { display: flex; flex-direction: column; gap: 10px; }
 .sp2-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 170px) auto auto; gap: 8px; }
 .sp2-bar input, .sp2-bar select { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; box-sizing: border-box; width: 100%; margin: 0; }
@@ -262,6 +271,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .ac-st.on { background: var(--ok-soft); color: var(--ok); } .ac-st.soon { background: var(--warn-soft); color: var(--warn); } .ac-st.done::before { display: none; }
 .ac-edit { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; } .ac-edit:hover { background: var(--panel, #fff); }
 .yend { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: 6px; } .yend input { height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: none; font: inherit; font-size: 12px; width: auto !important; }
+.banner.live { background: var(--ok-soft); } .banner.live::before { background: var(--ok); }
 .ac-empty { font-size: 13px; color: var(--muted); margin: 0; }
 @media (max-width: 560px) { .ac-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; } .ac-off { grid-column: 1; grid-row: 2; } .ac-st { grid-column: 2; grid-row: 1; } .ac-edit { grid-column: 2; grid-row: 2; justify-self: end; } }
 .rp { display: flex; flex-direction: column; gap: 18px; }
@@ -432,7 +442,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 <div class="wrap">
 <h1>Sales</h1>
 <div class="seg tabs" id="tabs"><button class="on" data-t="every">Everyday sales</button><button data-t="events">Sale events</button><button data-t="results">Results</button></div>
-<div class="banner"><div><b>Practice mode.</b> Prices here are suggestions and your own changes; Start and End send nothing to Shopify. All sales run from here, Boxing Day included; prices change in Shopify once this is switched on.</div></div>
+<div class="banner" id="modebanner"><div><b>Practice mode.</b> Prices here are suggestions and your own changes; Start and End send nothing to Shopify. All sales run from here, Boxing Day included; prices change in Shopify once this is switched on.</div></div>
 
 <div id="tab-events" style="display:none">
 <div class="panel" id="actpanel">
@@ -1266,6 +1276,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   var schedSt = null;
   function showSchedule(st) {
     schedSt = st; renderActive();
+    // Banner follows the scheduler (Nicko, 23 Dec 2026): live once SALES_LIVE is on, practice until then.
+    var bn = $('modebanner'); if (bn && st && st.live) { bn.classList.add('live'); bn.innerHTML = '<div><b>Live' + (st.only ? ' for ' + esc(st.only) + ' only' : '') + '.</b> Sales start and end in Shopify on their own, every 15 minutes. Agree a sale\u2019s prices before it starts: styles agreed after it has started stay at full price.</div>'; }
     if (!st) { $('schinfo').textContent = 'Not running yet. Once it\'s set up, sales start and end on their own every 15 minutes, even with this page closed.'; return; }
     var ago = Math.round((Date.now() - new Date(st.lastRun)) / 6e4), when = function (iso) { return new Date(iso).toLocaleString('en-CA', {timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); };
     $('schinfo').innerHTML = (st.live ? '<b style="color:var(--ok)">Live' + (st.only ? ' for ' + esc(st.only) + ' only' : '') + '.</b> ' : '<b>Practice.</b> ') + 'Last checked ' + (ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : when(st.lastRun)) + (ago > 60 ? ' <span style="color:var(--warn)">(late: check GitHub Actions)</span>' : '') + '.' +
@@ -1380,13 +1392,41 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     yEditing = false; info(); renderActive();
     if (installId) gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'settings', type: 'json', value: JSON.stringify(settings)}]}).then(function (d) { var er = d.metafieldsSet.userErrors[0]; if (er) throw new Error(er.message); })
       .catch(function (e) { $('saleinfo').textContent = 'Couldn\'t save the end date (' + ((e && e.message) || e) + ').'; }); }
+  // Dates, made easy (Nicko, 23 Dec 2026): quick buttons for the usual starts and lengths, a calendar that opens on click
+  // (no typing years), times from a list in 15-minute steps, and a plain sentence saying exactly when it runs.
+  function dtAdd(dt, mins) { var d = new Date(dt.slice(0, 10) + 'T' + dt.slice(11, 16) + ':00'); d.setMinutes(d.getMinutes() + mins); return ymd(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function tLabel(t) { if (t === '23:59') return '11:59 pm (end of day)'; var h = Number(t.slice(0, 2)); return (h % 12 || 12) + ':' + t.slice(3, 5) + ' ' + (h < 12 ? 'am' : 'pm'); }
+  function timeSel(key, cur) { var opts = []; for (var m = 0; m < 1440; m += 15) opts.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+    if (key === 'endTime') opts.push('23:59'); if (cur && opts.indexOf(cur) < 0) { opts.push(cur); opts.sort(); }
+    return '<select data-c="' + key + '" class="tsel">' + opts.map(function (t) { return '<option value="' + t + '"' + (t === cur ? ' selected' : '') + '>' + tLabel(t) + '</option>'; }).join('') + '</select>'; }
+  function whenHtml(c) {
+    var st = (c.start || '') + ' ' + (c.startTime || '00:00'), en = c.end ? c.end + ' ' + (c.endTime || '23:59') : '';
+    var nice = function (dt) { return longD(dt.slice(0, 10)) + ', ' + tLabel(dt.slice(11, 16)).replace(' (end of day)', ''); };
+    var len = ''; if (c.start && en) { var mins = Math.round((new Date(en.replace(' ', 'T')) - new Date(st.replace(' ', 'T'))) / 6e4); len = mins <= 0 ? 'ends before it starts' : mins < 120 ? mins + ' minutes' : mins < 2880 ? Math.round(mins / 60) + ' hours' : Math.round(mins / 1440) + ' days'; }
+    var chip = function (k, t) { return '<button type="button" class="wchip" data-when="' + k + '">' + t + '</button>'; };
+    return '<div class="when">' +
+      '<div class="when-row"><span class="when-l">Starts</span><input type="date" data-c="start" value="' + esc(c.start || '') + '">' + timeSel('startTime', c.startTime || '00:00') +
+        '<span class="when-q">' + chip('s-now', 'Now') + chip('s-mid', 'Tonight, midnight') + chip('s-tom', 'Tomorrow 9 am') + '</span></div>' +
+      '<div class="when-row"><span class="when-l">Ends</span><input type="date" data-c="end" value="' + esc(c.end || '') + '">' + timeSel('endTime', c.endTime || '23:59') +
+        '<span class="when-q">' + chip('e-1h', '+1 hour') + chip('e-1d', '+1 day') + chip('e-3d', '+3 days') + chip('e-1w', '+1 week') + chip('e-none', 'No end') + '</span></div>' +
+      '<p class="when-sum' + (len === 'ends before it starts' ? ' bad' : '') + '">' + (c.start ? 'Runs ' + esc(nice(st)) + (en ? ' \u2192 ' + esc(nice(en)) + ' \u00b7 ' + len : ', no end date (it stays on until you end it)') : 'Pick a start.') + '</p></div>';
+  }
+  function applyWhen(k) {
+    var now = torNow(), c = campEdit, st = (c.start || now.slice(0, 10)) + ' ' + (c.startTime || '00:00');
+    var setS = function (dt) { c.start = dt.slice(0, 10); c.startTime = dt.slice(11, 16); }, setE = function (dt) { c.end = dt.slice(0, 10); c.endTime = dt.slice(11, 16); };
+    if (k === 's-now') { var r = dtAdd(now, 15 - (Number(now.slice(14, 16)) % 15)); setS(r); }
+    else if (k === 's-mid') setS(dtAdd(now.slice(0, 10) + ' 00:00', 1440));
+    else if (k === 's-tom') setS(dtAdd(now.slice(0, 10) + ' 09:00', 1440));
+    else if (k === 'e-none') { c.end = ''; c.endTime = '23:59'; }
+    else { st = c.start + ' ' + (c.startTime || '00:00'); setE(dtAdd(st, {'e-1h': 60, 'e-1d': 1440, 'e-3d': 4320, 'e-1w': 10080}[k])); }
+  }
   function renderCampForm() {
     if (!campEdit) { $('campform').innerHTML = ''; return; }
     var c = campEdit, types = {}; items.forEach(function (it) { if (it.onHand > 0) types[it.type || 'Other'] = (types[it.type || 'Other'] || 0) + 1; });
     var tn = Object.keys(types).sort(function (a, b) { return types[b] - types[a]; });
     $('campform').innerHTML = '<div class="ed" style="margin:14px 0 0" data-camp-form="1">' +
       '<div class="ed-sec"><div class="ed-lbl">' + (c.id ? 'Edit campaign' : 'New campaign') + '</div><div class="ed-row"><input type="text" data-c="name" placeholder="Name, e.g. Valentine\'s 48-hour" value="' + esc(c.name || '') + '" style="flex:1;min-width:220px"></div></div>' +
-      '<div class="ed-sec"><div class="ed-lbl">Dates <span class="hint">Toronto time</span></div><div class="ed-row"><label>Starts <input type="date" data-c="start" value="' + esc(c.start || '') + '"><input type="time" data-c="startTime" value="' + esc(c.startTime || '00:00') + '"></label><label>Ends <input type="date" data-c="end" value="' + esc(c.end || '') + '"><input type="time" data-c="endTime" value="' + esc(c.endTime || '23:59') + '"></label></div></div>' +
+      '<div class="ed-sec"><div class="ed-lbl">Dates <span class="hint">Toronto time</span></div>' + whenHtml(c) + '</div>' +
       '<div class="ed-sec"><div class="ed-lbl">Discount</div><div class="ed-row"><div class="seg mini" data-c="mode"><button data-m="suggest"' + (c.mode !== 'flat' ? ' class="on"' : '') + '>Suggested per style</button><button data-m="flat"' + (c.mode === 'flat' ? ' class="on"' : '') + '>Same % for all</button></div>' +
         '<input type="number" class="val" data-c="pct" min="1" max="70" placeholder="%" value="' + esc(c.pct != null ? c.pct : '') + '"' + (c.mode === 'flat' ? '' : ' style="display:none"') + '>' +
         '<span class="hint">' + (c.mode === 'flat' ? 'Every style in it at this % off (35% margin floor still applies).' : 'Same rules as the yearly sales: season age, sizes left, how fast it sells, price vs similar styles.') + '</span></div></div>' +
@@ -1483,6 +1523,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     if (ca === 'yendreset') { saveYEnd(null); return; }
     if (ca === 'yendsave') { var yd = $('yed').value, yt = $('yet').value || '00:00'; if (!yd || yd + ' ' + yt <= sale.date + ' 00:00') { $('yed').focus(); return; } saveYEnd(yd + ' ' + yt); return; }
     if (!form || !form.contains(e.target)) return;
+    var wb = e.target.closest('[data-when]'); if (wb) { readCamp(form); applyWhen(wb.getAttribute('data-when')); renderCampForm(); return; }
+    if (e.target.matches && e.target.matches('.when input[type=date]') && e.target.showPicker) { try { e.target.showPicker(); } catch (_) {} return; }
     var spb = e.target.closest('[data-sp]'); if (spb) { var w = spb.getAttribute('data-sp');
       if (w === 'only') { spF.only = !spF.only; renderSpList(); } else spSet(spShown().map(function (it) { return it.id; }), w === 'all'); return; }
     if (e.target.closest('.sp2-list')) return;
@@ -1506,6 +1548,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   });
   $('tab-events').addEventListener('input', function (e) { if (e.target.id === 'spq') { spF.q = e.target.value; renderSpList(); } });
   $('tab-events').addEventListener('change', function (e) {
+    if (e.target.closest && e.target.closest('.when')) { var fm = $('campform').querySelector('.ed'); if (fm) { readCamp(fm); var w = fm.querySelector('.when'); var tmp = document.createElement('div'); tmp.innerHTML = whenHtml(campEdit); w.replaceWith(tmp.firstChild); } return; }
     if (e.target.id === 'spcat') { spF.cat = e.target.value; renderSpList(); return; }
     if (e.target.id === 'spcoll') { spF.coll = e.target.value; renderSpList(); if (spF.coll) { var want = spF.coll; loadCollProds(want).then(function () { if (spF.coll === want) renderSpList(); }).catch(function (er) { if (spF.coll === want && $('splist')) $('splist').innerHTML = '<p class="sp2-empty">Couldn\u2019t read that collection (' + esc((er && er.message) || er) + ').</p>'; }); } return; }
     if (e.target.id === 'spssn') { spF.ssn = e.target.value; renderSpList(); return; }
@@ -1513,7 +1556,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     var pp = e.target.getAttribute && e.target.getAttribute('data-spp'); if (pp) { spSet(spShown().filter(function (it) { return it.id.split('-')[0] === pp; }).map(function (it) { return it.id; }), e.target.checked); return; }
   });
   function readCamp(form) {
-    form.querySelectorAll('[data-c]').forEach(function (x) { if (x.tagName === 'INPUT') campEdit[x.getAttribute('data-c')] = x.value.trim(); });
+    form.querySelectorAll('[data-c]').forEach(function (x) { if (x.tagName === 'INPUT' || x.tagName === 'SELECT') campEdit[x.getAttribute('data-c')] = x.value.trim(); });
   }
   renderSales();
   if (typeof window.shopify !== 'undefined') loadAll().catch(function (e) { $('list').innerHTML = '<div class="empty">Couldn\'t load the styles (' + esc((e && e.message) || e) + ').</div>'; });
