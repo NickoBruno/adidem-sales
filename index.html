@@ -232,6 +232,58 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .sp-hit img, .sp-hit .ph { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; background: var(--fill); }
 .sp-hit .t { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sp-hit small { display: block; font-size: 12px; color: var(--muted); }
 .sp-hit .p { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; } .sp-hit .add { font-size: 12px; font-weight: 500; }
+.ac-list { display: flex; flex-direction: column; }
+.ac-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 12px; gap: 16px; align-items: center; padding: 14px 4px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.ac-row:first-child { border-top: 0; } .ac-row:hover { background: var(--fill); border-radius: 10px; } .ac-row.cur .ac-n { text-decoration: underline; text-underline-offset: 4px; }
+.ac-n { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-d { margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-off { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ac-st { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--fill); color: var(--muted); }
+.ac-st::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ac-st.on { background: var(--ok-soft); color: var(--ok); } .ac-st.soon { background: var(--warn-soft); color: var(--warn); } .ac-st.done::before { display: none; }
+.ac-row .chev { color: var(--muted); }
+.ac-empty { font-size: 13px; color: var(--muted); margin: 0; }
+@media (max-width: 560px) { .ac-row { grid-template-columns: minmax(0, 1fr) auto 12px; row-gap: 6px; } .ac-off { grid-column: 1; grid-row: 2; } .ac-st { grid-column: 2; grid-row: 1 / span 2; } }
+.rp { display: flex; flex-direction: column; gap: 18px; }
+.rp-sec { display: flex; flex-direction: column; gap: 8px; }
+.rp-h { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ink); } .rp-h span { margin-left: 8px; font-weight: 400; color: var(--muted); }
+.rp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.rp-card { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.rp-card b { font-size: 14px; font-weight: 500; padding-right: 64px; } .rp-card span { font-size: 12px; color: var(--muted); }
+.rp-card em { position: absolute; top: 12px; right: 12px; font-style: normal; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--muted); }
+.rp-card em.on { background: var(--ok-soft); color: var(--ok); }
+.rp-card:hover { background: var(--fill); } .rp-card.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.rp-line { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.rp-sec .rp-line:nth-child(2) { border-top: 0; }
+.rp-name { font-size: 14px; color: var(--ink); }
+.rp-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rp-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.rp-chip i { font-style: normal; font-size: 11px; color: var(--ok); } .rp-chip:hover { box-shadow: inset 0 0 0 1px var(--line); }
+.rp-chip.on { background: var(--ink); color: var(--bg, #fff); } .rp-chip.on i { color: inherit; opacity: .75; }
+.rp-cust { flex-wrap: nowrap; } .rp-cust input { width: 150px !important; max-width: 40vw; flex: none; margin: 0 !important; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 13px; }
+.rp-cust > span { font-size: 12px; color: var(--muted); }
+#rinfo b { color: var(--ink); font-weight: 500; }
+@media (max-width: 560px) { .rp-line { grid-template-columns: 1fr; gap: 6px; } .rp-cust { flex-wrap: wrap; } .rp-cust input { width: 132px !important; } }
+.sdx-img { width: 72px; height: 72px; flex: none; border-radius: 12px; object-fit: cover; background: var(--fill); }
+.sdx-tt { flex: 1 1 auto; min-width: 0; align-self: center; }
+.sdx-last { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); font-size: 13px; }
+.sdx-last span { color: var(--muted); } .sdx-last b { font-weight: 600; } .sdx-last em { font-style: normal; color: var(--muted); font-size: 12px; flex: 1 1 auto; }
+.sdx-last button { height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.sdx-last.muted { color: var(--muted); font-size: 12px; }
+.sdx-row { display: flex; align-items: center; gap: 14px; }
+.sdx-step { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: var(--panel); color: var(--ink); font-size: 20px; cursor: pointer; box-shadow: 0 0 0 1px var(--line); }
+.sdx-row .sdx-price { flex-direction: column; align-items: flex-start; gap: 4px; min-width: 120px; }
+.sdx-row .sdx-price span { font-size: 13px; color: var(--muted); } .sdx-row .sdx-price span b { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--bad); }
+.sdx-pcts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sdx-pcts button { height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; box-shadow: 0 0 0 1px var(--line); }
+.sdx-pcts button.on { background: var(--ink); color: var(--panel); box-shadow: none; }
+.sdx-whybox:empty { display: none; } .sdx-whybox { padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.sdx-whybox > span { display: block; margin-bottom: 4px; font-weight: 600; color: var(--ink); } .sdx-whybox ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.sdx-sum { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; }
+.sdx-sum li { position: relative; padding-left: 22px; } .sdx-sum li::before { content: '\2022'; position: absolute; left: 6px; color: var(--muted); }
+.sdx-sum li.ok::before { content: '\2713'; left: 2px; color: var(--ok); } .sdx-sum li.bad::before { content: '!'; left: 5px; font-weight: 700; color: var(--warn); }
+.sdx-sum b { font-weight: 600; }
+.sdx-links { align-items: center; } .sdx-left { font-size: 12px; color: var(--muted); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
 .chip { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
 .chip span { color: var(--muted); margin-left: 4px; }
@@ -280,6 +332,57 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .pick { margin: 8px 0 0; }
 .pick .prow { padding: 10px 0; }
 .sub { font-size: 12px; color: var(--muted); margin: -6px 0 12px; }
+
+/* Price window, minimal (Nicko, 23 Dec 2026): no grey slab, hairlines instead of boxes, small controls, one quiet footer. */
+#dlg .sdx { gap: 0; padding: 0; }
+#dlg .sdx > * { padding-left: 24px; padding-right: 24px; }
+#dlg .sdx-top { padding-top: 20px; padding-bottom: 18px; align-items: center; gap: 14px; }
+#dlg .sdx-img { width: 52px; height: 52px; border-radius: 8px; }
+#dlg .sdx-top h2 { font-size: 20px; margin: 0 0 2px; } #dlg .sdx-top p { font-size: 12px; }
+#dlg .sdx-x { width: 28px; height: 28px; font-size: 15px; background: none; color: var(--muted); outline: none; box-shadow: none; } #dlg .sdx-x:hover { background: var(--fill); color: var(--ink); } #dlg .sdx-x:focus-visible { box-shadow: 0 0 0 2px var(--line); }
+#dlg .sdx-agreed { padding-bottom: 8px; }
+#dlg .sdx-hero { background: none; border-radius: 0; border-top: 1px solid var(--line); padding-top: 18px; padding-bottom: 18px; gap: 12px; }
+#dlg .sdx-hero .lab { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+#dlg .sdx-row { gap: 12px; align-items: center; }
+#dlg .sdx-row .sdx-price { flex-direction: row; align-items: baseline; gap: 10px; min-width: 0; order: 0; }
+#dlg .sdx-price b { font-size: 34px; font-weight: 600; }
+#dlg .sdx-row .sdx-price span { font-size: 12px; } #dlg .sdx-row .sdx-price span b { font-size: 12px; font-weight: 500; }
+#dlg .sdx-row .sdx-step:first-child { order: 1; margin-left: auto; } #dlg .sdx-row .sdx-step:last-child { order: 2; }
+#dlg .sdx-step { width: 30px; height: 30px; font-size: 15px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+#dlg .sdx-step:hover { background: var(--fill); }
+#dlg .sdx-pcts { gap: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; flex-wrap: nowrap; }
+#dlg .sdx-pcts button { flex: 1 1 0; height: 30px; padding: 0 4px; border-radius: 0; background: none; box-shadow: none; font-size: 12px; color: var(--muted); border-left: 1px solid var(--line); }
+#dlg .sdx-pcts button:first-child { border-left: 0; } #dlg .sdx-pcts button:hover { color: var(--ink); background: var(--fill); }
+#dlg .sdx-pcts button.on { background: var(--ink); color: var(--panel); }
+#dlg .sdx-last { padding: 0; background: none; box-shadow: none; border-radius: 0; font-size: 12px; gap: 6px; }
+#dlg .sdx-last b { font-weight: 500; } #dlg .sdx-last em { flex: 0 1 auto; }
+#dlg .sdx-last button { height: auto; padding: 0; background: none; text-decoration: underline; text-underline-offset: 2px; color: var(--ink); font-size: 12px; margin-left: 2px; }
+#dlg .sdx-whybox { border-top: 0; padding-top: 0; font-size: 12px; line-height: 17px; display: flex; gap: 6px; }
+#dlg .sdx-whybox > span { display: inline; margin: 0; font-weight: 400; color: var(--muted); flex: none; } #dlg .sdx-whybox p { margin: 0; color: var(--muted); }
+#dlg .sdx-whybox > span::after { content: ''; }
+#dlg .sdx-last > span, #dlg .sdx-whybox > span { width: 58px; flex: none; }
+#dlg .sdx-reset { font-size: 12px; }
+#dlg .sdx-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line); padding-top: 16px; padding-bottom: 16px; }
+#dlg .sdx-sum > div { display: flex; flex-direction: column; gap: 2px; padding: 0 14px; border-left: 1px solid var(--line); min-width: 0; }
+#dlg .sdx-sum > div:first-child { padding-left: 0; border-left: 0; }
+#dlg .sdx-sum span { font-size: 11px; color: var(--muted); } #dlg .sdx-sum b { font-size: 16px; font-weight: 600; } #dlg .sdx-sum i { font-style: normal; font-size: 11px; color: var(--muted); }
+#dlg .sdx-sum .ok b { color: var(--ok); } #dlg .sdx-sum .bad b { color: var(--warn); }
+#dlg .sdx-foot { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px; padding-bottom: 14px; }
+#dlg .sdx-foot .sdx-links { flex: 1 1 auto; justify-content: flex-start; gap: 14px; }
+#dlg .sdx-links button { font-size: 12px; color: var(--muted); text-underline-offset: 2px; }
+#dlg .sdx-left { font-size: 12px; color: var(--muted); white-space: nowrap; }
+#dlg .sdx-go { width: auto; height: 36px; padding: 0 18px; font-size: 13px; border-radius: 999px; white-space: nowrap; }
+#dlg .sdx > .sdx-go { margin: 0 24px 16px; width: calc(100% - 48px); }
+#dlg .sdx > p.sdx-why { padding-bottom: 12px; }
+#dlg .sdx-more { margin: 0; border-top: 1px solid var(--line); padding-top: 12px; padding-bottom: 16px; }
+@media (max-width: 560px) { #dlg .sdx > * { padding-left: 18px; padding-right: 18px; } #dlg .sdx-sum > div { padding: 0 8px; } #dlg .sdx-sum b { font-size: 14px; } #dlg .sdx-foot { flex-wrap: wrap; } #dlg .sdx-go { flex: 1 1 100%; order: 3; } }
+#dlg .sdx-drag { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#dlg .sdx-drag input[type=range] { -webkit-appearance: none; appearance: none; flex: 1 1 auto; width: auto; height: 18px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; cursor: pointer; }
+#dlg .sdx-drag input[type=range]::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: var(--line); }
+#dlg .sdx-drag input[type=range]::-moz-range-track { height: 2px; border-radius: 2px; background: var(--line); }
+#dlg .sdx-drag input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--ink); }
+#dlg .sdx-drag input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--ink); }
+#dlg .sdx-drag input[type=range]:focus-visible { outline: none; } #dlg .sdx-drag input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--line), 0 0 0 1px var(--ink); }
 </style></head>
 <body>
 <!-- Adidem Sales (Nicko, 14 Dec 2026): a Disco-style sale tool inside Shopify admin (Apps -> Adidem Sales).
@@ -298,6 +401,11 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 <div class="banner"><div><b>Practice mode.</b> Prices here are suggestions and your own changes; Start and End send nothing to Shopify. All sales run from here, Boxing Day included; prices change in Shopify once this is switched on.</div></div>
 
 <div id="tab-events" style="display:none">
+<div class="panel" id="actpanel">
+  <h3>Active campaigns <span class="count" id="actcount"></span></h3>
+  <div id="active"></div>
+</div>
+
 <div class="panel">
   <h3>Which sale</h3>
   <div class="seg" id="sales"></div>
@@ -350,7 +458,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 <div id="tab-results" style="display:none">
 <div class="panel">
   <h3>Which sale</h3>
-  <div class="seg" id="rpick"></div>
+  <div id="rpick" class="rp"></div>
   <p class="rules" id="rinfo"></p>
 </div>
 <div class="panel">
@@ -513,7 +621,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     var by = {}; items.forEach(function (it) { (by[it.type || 'Other'] = by[it.type || 'Other'] || []).push(it.price); });
     med = {}; Object.keys(by).forEach(function (t) { var v = by[t].filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; }); if (v.length >= 3) med[t] = v[Math.floor(v.length / 2)]; });
     renderEvery();
-    rOpts = rOptions(); $('rpick').innerHTML = rOpts.map(function (o, i) { return '<button data-i="' + i + '"' + (i ? '' : ' class="on"') + '>' + esc(o.name) + (o.live ? ' (live)' : '') + '</button>'; }).join('');
+    rOpts = rOptions(); renderRPick();
+    rSel = 0; rOpts.forEach(function (o, i) { var b = rOpts[rSel]; if (o.k === 'every' || o.k === 'custom') return; if ((o.live && !b.live) || (o.live === b.live && o.from > b.from)) rSel = i; });
     if ($('tab-results').style.display !== 'none') loadResults(0);
     checkSaleColl();
     if (soldErr) $('saleinfo').textContent = 'Sales history isn\'t available to this app yet, so sell-through counts as 0% (' + soldErr.slice(0, 120) + ').';
@@ -545,6 +654,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     return xs[0] ? xs[0].it : null;
   }
   function saveReviews() {
+    renderActive();
     if (!installId) return;
     gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'reviews', type: 'json', value: JSON.stringify(reviews)}]}).then(function (d) {
       var e = d.metafieldsSet.userErrors[0]; if (e) throw new Error(e.message);
@@ -657,6 +767,18 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   $('review').addEventListener('click', function (e) { if (e.target.id === 'rvnext') { var n = nextToReview(); if (n) openCard(n); } });
 
   // ---- The style window: one price (suggested or agreed), three facts, one button. The rest under More. ----
+  // Last sale price (Nicko, 23 Dec 2026): the most recent price this style actually had in an earlier sale: an agreed price at a
+  // yearly sale or campaign, or an everyday sale of its own. Sales that start on or after the one being reviewed don't count.
+  function lastSaleOf(it, before) {
+    var best = null, consider = function (date, name, price) { if (!date || date >= before || price == null || !(price < it.price)) return; if (!best || date > best.date) best = {date: date, name: name, price: price}; };
+    Object.keys(reviews).forEach(function (k) { var a = reviews[k] && reviews[k][it.id]; if (!a || a.off || a.price == null) return;
+      var m = k.match(/^(aug|bf|box)-(\d{4})$/), date, name;
+      if (m) { date = saleDate(m[1], Number(m[2])); name = SALES.filter(function (x) { return x[0] === m[1]; })[0][1].replace(' sale', '') + ' ' + m[2]; }
+      else { var c = camps.filter(function (x) { return 'camp-' + x.id === k; })[0]; if (!c) return; date = c.start; name = c.name || 'Campaign'; }
+      consider(date, name, Number(a.price)); });
+    oneoff.forEach(function (o) { if (o.id !== it.id) return; var r = oneOffPrice(it, o); if (!r.none) consider(o.start || String(o.at || '').slice(0, 10), 'Everyday sale', r.sale); });
+    return best;
+  }
   function breakEven(it, p) {
     if (!it.cost) return null;
     var left = it.onHand, spent = it.cost * (it.sold + left), earned = it.rev != null ? it.rev : it.sold * it.price;
@@ -679,14 +801,19 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       return '<button type="button" data-p="' + Math.max(lowest, v) + '">' + m0(Math.max(lowest, v)) + ': pays back if ' + sh[1] + ' of what\u2019s left sell' + (v < lowest ? ' (lowest allowed)' : '') + '</button>'; }).join('');
     var pieces = it.sold + it.onHand;
     dlg.innerHTML = '<form method="dialog" class="sdx">' +
-      '<div class="sdx-top"><div><h2>' + esc(it.p + (it.c ? ' \u00b7 ' + it.c : '')) + '</h2><p>' + esc(seasonLabel(it)) + ' \u00b7 ' + (it.cost ? 'landed ' + m2(it.cost) : 'no landed cost in Shopify') + ' \u00b7 ' + it.onHand + ' left</p><p>' + esc(soldTxt) + '</p></div>' +
+      '<div class="sdx-top">' + (it.img ? '<img class="sdx-img" src="' + esc(it.img) + '" alt="">' : '<span class="sdx-img"></span>') + '<div class="sdx-tt"><h2>' + esc(it.p + (it.c ? ' \u00b7 ' + it.c : '')) + '</h2><p>' + esc(seasonLabel(it)) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + esc(it.sold ? it.sold + ' sold' : 'none sold yet') + ' \u00b7 ' + (it.cost ? 'costs us ' + m2(it.cost) : 'no cost in Shopify') + '</p></div>' +
         '<button type="submit" class="sdx-x" aria-label="Close">\u00d7</button></div>' +
       (ag && (ag.off || (base.sale != null && Math.abs(base.sale - ag.price) >= 1)) ? '<div class="sdx-agreed">' + (ag.off ? '\u2713 Agreed: off sale at the ' + esc(saleWord) : '\u2713 Agreed ' + m0(ag.price) + ' \u00b7 the data now suggests ' + m0(base.sale)) + '</div>' : '') +
-      '<div class="sdx-hero"><span class="lab" id="cdlab"></span><div class="sdx-price"><b id="cdbig"></b><s id="cdwas"></s><span class="pc" id="cdpc"></span></div><span class="sdx-why" id="cdwhy"></span>' +
-        (need ? '<div class="sdx-adj"><button type="button" data-n="-1" aria-label="Lower price">\u2212</button><input type="range" id="cdrange" min="' + lowest + '" max="' + price + '" step="' + step + '" value="' + p + '" aria-label="Sale price"><button type="button" data-n="1" aria-label="Higher price">+</button></div>' : '') +
-        '<button type="button" class="sdx-reset" id="cdreset"></button><div class="sdx-warn" id="cdwarn"></div></div>' +
-      '<div class="sdx-facts"><div id="cfp"></div><div id="cfb"></div><div id="cfa"></div></div>' +
-      (need ? '<button type="button" class="btn primary sdx-go" id="cdgo"></button><div class="sdx-links"><button type="button" id="cdoff">Leave it off this sale</button>' + (ag ? '<button type="button" id="cdun">Review again later</button>' : '') + '<button type="submit">Close</button></div>'
+      '<div class="sdx-hero"><span class="lab" id="cdlab"></span>' +
+        '<div class="sdx-row">' + (need ? '<button type="button" class="sdx-step" data-n="-1" aria-label="$' + step + ' lower">\u2212</button>' : '') + '<div class="sdx-price"><b id="cdbig"></b><span id="cdwas"></span></div>' + (need ? '<button type="button" class="sdx-step" data-n="1" aria-label="$' + step + ' higher">+</button>' : '') + '</div>' +
+        (need ? '<div class="sdx-pcts" id="cdpcts">' + (function () { var seen = {}; return [20, 30, 40, 50, 60, 70].map(function (q) { var v = Math.floor(price * (1 - q / 100) / step + 1e-9) * step; if (seen[v] || v >= price) return ''; seen[v] = 1; return '<button type="button" data-p="' + v + '" data-q="' + q + '">' + q + '% off</button>'; }).join(''); })() + '</div>' : '') +
+        (need ? '<div class="sdx-drag"><span>0%</span><input type="range" id="cdrange" min="0" max="100" step="1" value="' + Math.round((1 - p / price) * 100) + '" aria-label="% off"><span>100%</span></div>' : '') +
+        (function () { var ls = lastSaleOf(it, sale.date); if (!ls) return '<div class="sdx-last muted">Never on sale before.</div>';
+          return '<div class="sdx-last"><span>Last sale</span><b>' + m0(ls.price) + '</b><em>' + Math.round((1 - ls.price / price) * 100) + '% off \u00b7 ' + esc(ls.name) + ', ' + esc(new Date(ls.date + 'T12:00:00').toLocaleDateString('en-CA', {month: 'short', day: 'numeric', year: 'numeric'})) + '</em>' +
+            (need ? '<button type="button" data-p="' + ls.price + '">Use</button>' : '') + '</div>'; })() +
+        '<div class="sdx-whybox" id="cdwhy"></div><button type="button" class="sdx-reset" id="cdreset"></button><div class="sdx-warn" id="cdwarn"></div></div>' +
+      '<div class="sdx-sum" id="cdsum"></div>' +
+      (need ? '<div class="sdx-foot"><div class="sdx-links"><button type="button" id="cdoff">Keep full price</button>' + (ag ? '<button type="button" id="cdun">Decide later</button>' : '') + '</div><span class="sdx-left" id="cdleft"></span><button type="button" class="btn primary sdx-go" id="cdgo"></button></div>'
             : '<button type="submit" class="btn primary sdx-go">Done</button><p class="sdx-why">' + esc(r.skip || 'Not part of this sale') + '</p>') +
       '<details class="sdx-more"><summary>More</summary>' + (picks ? '<div class="pick">' + picks + '</div>' : '') +
         '<b>Through the year</b><div class="sdx-tl">' + tl + '</div>' +
@@ -695,27 +822,40 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
         '<button type="button" class="sdx-reset" id="cdshop">Open in Shopify</button></details></form>';
     var fact = function (id, label, value, sub, cls) { var el = $(id); el.className = cls || ''; el.innerHTML = '<span>' + esc(label) + '</span><b>' + esc(value) + '</b>' + (sub ? '<i>' + esc(sub) + '</i>' : ''); };
     function draw() {
-      if ($('cdrange')) p = Math.max(lowest, Math.min(price, Number($('cdrange').value)));
+      p = Math.max(0, Math.min(price, Math.round(p * 100) / 100));
+      if ($('cdrange') && !dragging) $('cdrange').value = String(Math.round((1 - p / price) * 100)); dragging = false;
       var off = Math.round((1 - p / price) * 100), isSug = Math.abs(p - sug) < 0.01, isAg = ag && !ag.off && Math.abs(p - ag.price) < 0.01;
-      $('cdlab').textContent = (isAg ? 'Agreed for ' : isSug ? 'Suggested for ' : 'Your price for ') + saleWord;
-      $('cdbig').textContent = m0(p); $('cdwas').textContent = off > 0 ? m0(price) : ''; $('cdpc').textContent = off > 0 ? '\u2212' + off + '%' : 'Full price';
-      $('cdwhy').textContent = isSug && base.why ? base.why.join(' \u00b7 ') : '';
+      $('cdlab').textContent = (isAg ? 'Agreed sale price' : isSug ? 'Suggested sale price' : 'Your sale price') + ' \u00b7 ' + saleWord;
+      var mp = function (v) { return Math.abs(v - Math.round(v)) < 0.005 ? m0(v) : m2(v); };
+      $('cdbig').textContent = mp(p); $('cdwas').innerHTML = off > 0 ? 'was <s>' + m0(price) + '</s> \u00b7 <b>' + off + '% off</b>' : 'full price';
+      [].forEach.call(document.querySelectorAll('#cdpcts button'), function (b) { b.classList.toggle('on', Number(b.getAttribute('data-p')) === p); });
+      // Why, in plain words: the rule lines, then what rounding / the floor did to get from that % to this price.
+      var wl = []; if (isSug && base.why) { base.why.forEach(function (w) { wl.push(w.replace(/^Set by hand.*$/, 'Set by hand')); });
+        var ruleOff = base.sug && base.sug.pct != null ? Math.max(0, Math.min(R.maxOff, base.sug.pct)) : null;
+        if (ruleOff != null && ruleOff !== off && !base.hand) wl.push(ruleOff + '% off is ' + m2(price * (1 - ruleOff / 100)) + (p < price * (1 - ruleOff / 100) ? ', rounded down to ' + m0(p) + ' (prices end in 0 or 5)' : it.cost && p <= Math.ceil(it.cost / (1 - R.minMargin / 100) / step) * step ? ', held at ' + m0(p) + ' so we still make ' + R.minMargin + '%' : ', held at ' + m0(p) + ' (never more than ' + R.maxOff + '% off)')); }
+      else if (!isSug) wl.push('You set this price');
+      $('cdwhy').innerHTML = wl.length ? '<span>Why</span><p>' + wl.map(esc).join('. ') + '.</p>' : '';
       $('cdreset').hidden = isSug || !need; $('cdreset').textContent = 'Back to the suggested ' + m0(sug);
       var pr = it.cost ? p - it.cost : null, mg = it.cost ? Math.round((p - it.cost) / p * 100) : null, b = breakEven(it, p);
-      fact('cfp', 'Profit each', pr == null ? '\u2014' : m0(pr), mg == null ? 'no landed cost' : mg + '% margin \u00b7 landed ' + m2(it.cost));
-      fact('cfb', 'Break-even', !b ? '\u2014' : b.owe <= 0 ? 'Paid back' : b.ok ? 'Sell ' + b.units : 'Not reachable', !b ? '' : b.owe <= 0 ? m0(-b.owe) + ' profit so far' : b.ok ? 'of ' + b.left + ' left' : 'short ' + m0(-b.ifAll), !b ? '' : b.owe <= 0 ? 'ok' : b.ok ? '' : 'bad');
-      fact('cfa', 'If all ' + it.onHand + ' sell', b ? m0(b.ifAll) : '\u2014', 'on the style overall');
-      $('cdwarn').textContent = mg != null && mg < R.minMargin ? 'Under your ' + R.minMargin + '% lowest margin.' : '';
-      if ($('cdgo')) $('cdgo').textContent = (isAg ? 'Keep ' : 'Agree ') + m0(p) + ' \u00b7 next';
+      var cellH = function (cls, k, v, sub) { return '<div class="' + cls + '"><span>' + k + '</span><b>' + v + '</b><i>' + sub + '</i></div>'; };
+      $('cdsum').innerHTML =
+        cellH(pr != null && mg < R.minMargin ? 'bad' : '', 'We make each', pr == null ? '\u2014' : m0(pr), pr == null ? 'no cost in Shopify' : mg + '% margin') +
+        cellH(!b ? '' : b.owe <= 0 ? 'ok' : b.ok ? '' : 'bad', 'Paid for itself', !b ? '\u2014' : b.owe <= 0 ? 'Yes' : b.ok ? 'After ' + b.units + ' more' : 'Not at this price', !b ? 'no cost in Shopify' : b.owe <= 0 ? m0(-b.owe) + ' profit so far' : b.ok ? 'of the ' + b.left + ' left' : m0(-b.ifAll) + ' short if all sell') +
+        cellH('', 'If all ' + it.onHand + ' sell', m0(p * it.onHand), pr != null && pr > 0 ? m0(pr * it.onHand) + ' profit' : 'at ' + mp(p) + ' each');
+      $('cdwarn').textContent = p <= 0 ? 'Free: we\u2019d give these away.' : pr != null && pr < 0 ? 'Below what it costs us: we lose ' + m2(-pr) + ' on each one.' : mg != null && mg < R.minMargin ? 'Under your ' + R.minMargin + '% lowest margin.' : off > R.maxOff ? 'More than the usual ' + R.maxOff + '% most off.' : '';
+      if ($('cdgo')) $('cdgo').textContent = off > 0 ? (isAg ? 'Keep at ' : 'On sale at ') + mp(p) : 'Full price';
+      if ($('cdleft')) { var lft = items.map(rowOf).filter(function (x) { return x.r.need && !x.r.agreed && x.it.id !== it.id; }).length; $('cdleft').textContent = lft ? lft + ' to go' : 'Last one'; }
     }
     function done(list) { agree(list); dlg.close(); var n = nextToReview(it.id); if (n) setTimeout(function () { openCard(n); }, 60); else { $('result').className = 'result'; $('result').textContent = 'Every price for the ' + saleWord + ' is reviewed.'; } }
-    dlg.oninput = function (e) { if (e.target.id === 'cdrange') draw(); };
+    var dragging = false; // the % bar goes anywhere from 0 to 100% off (Nicko, 23 Dec 2026); the margin warning still shows
+    dlg.oninput = function (e) { if (e.target.id === 'cdrange') { p = Math.round(price * (1 - Number(e.target.value) / 100) * 100) / 100; dragging = true; draw(); } };
     dlg.onclick = function (e) {
       if (e.target === dlg) { dlg.close(); return; }
       var n = e.target.getAttribute('data-n'), pv = e.target.getAttribute('data-p');
-      if (n && $('cdrange')) { $('cdrange').value = String(Math.max(lowest, Math.min(price, p + Number(n) * step))); draw(); return; }
-      if (pv && $('cdrange')) { $('cdrange').value = pv; draw(); return; }
-      if (e.target.id === 'cdreset') { if ($('cdrange')) $('cdrange').value = String(sug); draw(); return; }
+      var hb = e.target.closest('[data-n],[data-p]'); if (hb) { n = hb.getAttribute('data-n'); pv = hb.getAttribute('data-p'); }
+      if (n && need) { p = Number(n) < 0 ? Math.ceil(p / step - 1e-9) * step - step : Math.floor(p / step + 1e-9) * step + step; draw(); return; }
+      if (pv && need) { p = Number(pv); draw(); return; }
+      if (e.target.id === 'cdreset') { p = sug; draw(); return; }
       if (e.target.id === 'cdgo') { done([{it: it, price: p, off: false, sug: sug}]); return; }
       if (e.target.id === 'cdoff') { done([{it: it, price: null, off: true, sug: sug}]); return; }
       if (e.target.id === 'cdun') { delete rvDoc(sale)[it.id]; saveReviews(); render(); dlg.close(); return; }
@@ -975,13 +1115,35 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 
   // ---- Results: what each sale sold (ShopifyQL, net of discounts and returns) ----
   var rDone = false, rSel = 0, rOpts = [];
+  var rCustom = null;
+  // Results picker (Nicko, 23 Dec 2026): grouped instead of one row of pills. On now / Your campaigns / Yearly sales (one line per
+  // sale, a chip per year, the last 3 years) / Everyday and Custom dates. Year chips for a yearly sale also compare with the year before.
+  function renderRPick() {
+    var cell = function (o, i, label) { return '<button type="button" class="rp-chip" data-i="' + i + '">' + esc(label || o.name) + (o.live ? '<i>so far</i>' : '') + '</button>'; };
+    var card = function (o, i) { var days = Math.round((new Date(o.to + 'T12:00:00') - new Date(o.from + 'T12:00:00')) / 864e5) + 1;
+      return '<button type="button" class="rp-card" data-i="' + i + '"><b>' + esc(o.name) + '</b><span>' + esc(fmtD(o.from) + (o.to !== o.from ? ' \u2013 ' + fmtD(o.to) : '') + ', ' + o.from.slice(0, 4) + ' \u00b7 ' + days + ' day' + (days === 1 ? '' : 's')) + '</span>' +
+        (o.live ? '<em class="on">On now</em>' : o.k === 'camp' ? '<em>Ended</em>' : '') + '</button>'; };
+    var now = [], mine = [], yearly = {}, rest = [];
+    rOpts.forEach(function (o, i) { if (o.k === 'camp') (o.live ? now : mine).push(card(o, i)); else if (o.k === 'every' || o.k === 'custom') rest.push(i);
+      else { if (o.live) now.push(card(o, i)); (yearly[o.k] = yearly[o.k] || []).push(i); } });
+    var sec = function (t, body, hint) { return '<div class="rp-sec"><div class="rp-h">' + t + (hint ? '<span>' + hint + '</span>' : '') + '</div>' + body + '</div>'; };
+    var html = '';
+    if (now.length) html += sec('On now', '<div class="rp-cards">' + now.join('') + '</div>', 'results so far');
+    if (mine.length) html += sec('Your campaigns', '<div class="rp-cards">' + mine.join('') + '</div>');
+    html += sec('Yearly sales', SALES.filter(function (sl) { return yearly[sl[0]]; }).map(function (sl) {
+      return '<div class="rp-line"><span class="rp-name">' + esc(sl[1].replace(' sale', '')) + '</span><div class="rp-chips">' + yearly[sl[0]].map(function (i) { return cell(rOpts[i], i, String(rOpts[i].y)); }).join('') + '</div></div>'; }).join(''), 'compared with the year before');
+    var ev = rest.filter(function (i) { return rOpts[i].k === 'every'; })[0], cu = rest.filter(function (i) { return rOpts[i].k === 'custom'; })[0];
+    html += sec('Other', '<div class="rp-line"><span class="rp-name">Everyday sales</span><div class="rp-chips">' + cell(rOpts[ev], ev, 'Last 30 days') + '</div></div>' +
+      '<div class="rp-line"><span class="rp-name">Custom dates</span><div class="rp-chips rp-cust"><input type="date" id="rcf" value="' + esc(rCustom ? rCustom.from : addDays(ymd(new Date()), -7)) + '" aria-label="From"><span>to</span><input type="date" id="rct" value="' + esc(rCustom ? rCustom.to : ymd(new Date())) + '" aria-label="To"><button type="button" class="rp-chip" id="rcgo"' + (cu != null ? ' data-i="' + cu + '"' : '') + '>Show</button></div></div>');
+    $('rpick').innerHTML = html;
+  }
   function rOptions() {
     var today = ymd(new Date()), y0 = new Date().getFullYear(), out = [];
     for (var y = y0; y >= y0 - 2; y--) SALES.forEach(function (sl) { var d = saleDate(sl[0], y); var e = addDays(d, sl[0] === 'bf' ? 3 : 4); if (d <= today) out.push({k: sl[0], y: y, from: d, to: e > today ? today : e, name: sl[1].replace(' sale', '') + ' ' + y, live: e >= today}); });
     out.sort(function (a, b) { return a.from < b.from ? 1 : -1; });
-    out = out.slice(0, 4);
-    camps.forEach(function (c) { if (c.start <= today) { var e = c.end && c.end < today ? c.end : today; out.unshift({k: 'camp', from: c.start, to: e, name: c.name, live: !c.end || c.end >= today, cats: c.cats}); } });
+    camps.slice().sort(function (a, b) { return a.start < b.start ? 1 : -1; }).forEach(function (c) { if (c.start <= today) { var e = c.end && c.end < today ? c.end : today; out.push({k: 'camp', from: c.start, to: e, name: c.name, live: !c.end || c.end >= today, cats: c.cats, camp: c}); } });
     out.push({k: 'every', from: addDays(today, -30), to: today, name: 'Everyday, last 30 days', onlyNow: true});
+    if (rCustom) out.push(rCustom);
     return out;
   }
   function sqlSold(from, to) {
@@ -1007,8 +1169,9 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   var mgOf = function (net, cost) { return net > 0 && cost ? Math.round((net - cost) / net * 100) + '%' : '\u2014'; };
   function loadResults(i) {
     rSel = i; var o = rOpts[i];
-    [].forEach.call($('rpick').children, function (x, j) { x.classList.toggle('on', j === i); });
-    $('rinfo').textContent = fmtD(o.from) + ' to ' + fmtD(o.to) + ', ' + o.from.slice(0, 4) + (o.live ? ' (running now, so far)' : '') + (o.onlyNow ? '. Only styles with a crossed-out price right now.' : '.');
+    [].forEach.call($('rpick').querySelectorAll('[data-i]'), function (x) { x.classList.toggle('on', Number(x.getAttribute('data-i')) === i); });
+    $('rinfo').innerHTML = '<b>' + esc(o.k === 'camp' || o.k === 'every' || o.k === 'custom' ? o.name : o.name) + '</b> \u00b7 ' + fmtD(o.from) + ' to ' + fmtD(o.to) + ', ' + o.from.slice(0, 4) + (o.live ? ' (running now, so far)' : '') +
+      (o.onlyNow ? '. Only styles with a crossed-out price right now.' : o.k === 'custom' ? '. Everything sold in these dates, sale or not.' : o.k === 'camp' ? '. Everything sold in these dates' + (o.cats && o.cats.length ? ' in ' + esc(o.cats.join(', ')) : '') + '.' : '. Compared with the same sale the year before.');
     $('rstats').innerHTML = ''; $('rbody').innerHTML = '<div class="empty">Adding up the sales\u2026</div>';
     var ly = o.k !== 'every' && o.k !== 'camp' ? {from: saleDate(o.k, o.y - 1), to: addDays(saleDate(o.k, o.y - 1), o.k === 'bf' ? 3 : 4)} : null;
     Promise.all([sqlSold(o.from, o.to), ly ? sqlSold(ly.from, ly.to).catch(function () { return null; }) : null]).then(function (res) {
@@ -1027,7 +1190,10 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
         styles.slice(0, 15).map(function (x) { return '<tr><td>' + esc(x.it.p + (x.it.c ? ' \u00b7 ' + x.it.c : '')) + '</td><td>' + x.units + '</td><td>' + m0(x.net) + '</td><td class="n">' + x.it.onHand + '</td><td>' + mgOf(x.cost ? x.net : 0, x.cost) + '</td></tr>'; }).join('') + '</table>';
     }).catch(function (e) { rDone = false; $('rbody').innerHTML = '<div class="empty">Couldn\'t read the sales reports (' + esc((e && e.message) || e) + '). If this says access denied, the sales reports permission isn\'t switched on yet.</div>'; });
   }
-  $('rpick').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) loadResults(Number(b.getAttribute('data-i'))); });
+  $('rpick').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'rcgo') { var f = $('rcf').value, t = $('rct').value; if (!f || !t) return; if (t < f) { var x = f; f = t; t = x; }
+      rCustom = {k: 'custom', from: f, to: t > ymd(new Date()) ? ymd(new Date()) : t, name: 'Custom dates'}; rOpts = rOptions(); renderRPick(); loadResults(rOpts.length - 1); return; }
+    if (b.hasAttribute('data-i')) loadResults(Number(b.getAttribute('data-i'))); });
 
   // ---- Sale collection: is the store's Sale collection in step with what's on sale? ----
   var SALECOLL = '{ collectionByIdentifier(identifier: {handle: "sale"}) { id title ruleSet { rules { column relation condition } } products(first: 250) { nodes { id } } } }';
@@ -1048,7 +1214,9 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
 
   // ---- Schedule: what the scheduled job (GitHub Actions, every 15 minutes) did last and will do next ----
+  var schedSt = null;
   function showSchedule(st) {
+    schedSt = st; renderActive();
     if (!st) { $('schinfo').textContent = 'Not running yet. Once it\'s set up, sales start and end on their own every 15 minutes, even with this page closed.'; return; }
     var ago = Math.round((Date.now() - new Date(st.lastRun)) / 6e4), when = function (iso) { return new Date(iso).toLocaleString('en-CA', {timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); };
     $('schinfo').innerHTML = (st.live ? '<b style="color:var(--ok)">Live' + (st.only ? ' for ' + esc(st.only) + ' only' : '') + '.</b> ' : '<b>Practice.</b> ') + 'Last checked ' + (ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : when(st.lastRun)) + (ago > 60 ? ' <span style="color:var(--warn)">(late: check GitHub Actions)</span>' : '') + '.' +
@@ -1056,6 +1224,47 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       (st.canWrite ? ' Permission to change prices: <b style="color:var(--ok)">yes</b>.' : ' Permission to change prices: <b>not yet</b>.');
     $('schbody').innerHTML = (st.next && st.next.length ? '<b>Coming up</b><ul>' + st.next.map(function (n) { return '<li>' + esc(n.name) + ' ' + (n.what === 'start' ? 'starts' : 'ends') + ' ' + esc(when(n.at)) + ' \u00b7 ' + n.styles + ' style' + (n.styles === 1 ? '' : 's') + '</li>'; }).join('') + '</ul>' : '<p class="rules">Nothing scheduled. Agree prices for a sale, or set an everyday sale, and it shows here.</p>') +
       (st.log && st.log.length ? '<b>Last runs</b><ul>' + st.log.slice(-5).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '');
+  }
+
+  // ---- Active campaigns (Nicko, 23 Dec 2026): every sale that is on now or coming up and has styles agreed,
+  // plus anything that ended in the last 3 days. Status from the clock (Toronto), and "In Shopify" once the scheduler has started it live.
+  function torNow() { var p = {}; new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Toronto', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute; }
+  function addHours(d, h) { var e = new Date(d + 'T00:00:00'); e.setHours(e.getHours() + h); return ymd(e) + ' ' + String(e.getHours()).padStart(2, '0') + ':00'; }
+  function activeList() {
+    var now = torNow(), back = addHours(now.slice(0, 10), -72), out = [];
+    var all = ups.map(function (u) { return {sl: u, key: u.k + '-' + u.y, name: u.name.replace(' sale', '') + ' ' + u.y, start: u.date + ' 00:00', end: addHours(u.date, u.k === 'bf' ? 96 : 100)}; })
+      .concat(camps.map(function (c) { return {sl: campSale(c), key: 'camp-' + c.id, name: c.name || 'Campaign', start: c.start + ' ' + (c.startTime || '00:00'), end: c.end ? c.end + ' ' + (c.endTime || '23:59') : null, camp: c}; }));
+    all.forEach(function (a) {
+      var doc = reviews[a.key] || {}, ids = Object.keys(doc).filter(function (k) { return doc[k] && !doc[k].off && doc[k].price != null; });
+      if (!ids.length && !a.camp) return; // a yearly sale with nothing agreed isn't a campaign yet
+      if (a.end && a.end < back) return;
+      a.n = ids.length; a.pcts = ids.map(function (k) { return Number(doc[k].pct) || 0; });
+      a.state = a.end && now >= a.end ? 'done' : now >= a.start ? 'on' : 'soon';
+      a.inShop = !!(schedSt && schedSt.live && (schedSt.running || []).indexOf(a.key) >= 0);
+      out.push(a);
+    });
+    var rank = {on: 0, soon: 1, done: 2};
+    return out.sort(function (x, y) { return rank[x.state] - rank[y.state] || (x.state === 'done' ? (y.end < x.end ? -1 : 1) : x.start < y.start ? -1 : 1); });
+  }
+  function renderActive() {
+    var box = $('active'); if (!box) return;
+    var xs = activeList(), live = xs.filter(function (a) { return a.state !== 'done'; }).length;
+    $('actcount').textContent = live ? String(live) : '';
+    var t = function (hm) { var h = Number(hm.slice(0, 2)); return (h % 12 || 12) + ':' + hm.slice(3, 5) + ' ' + (h < 12 ? 'am' : 'pm'); };
+    var when = function (dt) { var today = torNow().slice(0, 10), d = dt.slice(0, 10), tm = /23:59$/.test(dt) ? 'end of day' : t(dt.slice(11));
+      return (d === today ? 'today' : d === addHours(today, 24).slice(0, 10) ? 'tomorrow' : longD(d)) + ', ' + tm; };
+    if (!xs.length) { box.innerHTML = '<p class="ac-empty">Nothing on or coming up. Make a campaign below, or agree prices for one of the yearly sales.</p>'; return; }
+    box.innerHTML = '<div class="ac-list">' + xs.map(function (a, i) {
+      var c = a.camp, off = c && c.mode === 'flat' ? (c.pct || 0) + '% off' : a.pcts.length ? (Math.min.apply(null, a.pcts) === Math.max.apply(null, a.pcts) ? a.pcts[0] + '% off' : Math.min.apply(null, a.pcts) + '\u2013' + Math.max.apply(null, a.pcts) + '% off') : 'no prices yet';
+      var st = a.state === 'on' ? (a.inShop ? 'In Shopify now' : schedSt && schedSt.live ? 'On now' : 'On now \u00b7 practice') : a.state === 'soon' ? 'Scheduled' : 'Ended';
+      var line = (a.state === 'done' ? 'Ended ' + when(a.end) : a.state === 'on' ? (a.end ? 'Ends ' + when(a.end) : 'No end date') : 'Starts ' + when(a.start) + (a.end ? ' \u00b7 ends ' + when(a.end) : '')) +
+        ' \u00b7 ' + a.n + ' style' + (a.n === 1 ? '' : 's') + (c ? (c.scope === 'styles' ? '' : c.cats && c.cats.length ? ' in ' + c.cats.join(', ') : '') : '');
+      var cur = sale && (a.camp ? sale.camp && sale.camp.id === a.camp.id : !sale.camp && sale.k === a.sl.k && sale.y === a.sl.y);
+      return '<button type="button" class="ac-row' + (cur ? ' cur' : '') + '" data-act="' + i + '"><span><div class="ac-n">' + esc(a.name) + '</div><div class="ac-d">' + esc(line) + '</div></span>' +
+        '<span class="ac-off">' + esc(off) + '</span><span class="ac-st ' + a.state + '">' + esc(st) + '</span><span class="chev">\u203a</span></button>';
+    }).join('') + '</div>';
+    box.onclick = function (e) { var r = e.target.closest('[data-act]'); if (!r) return; var a = xs[Number(r.getAttribute('data-act'))];
+      sale = a.sl; campEdit = null; open = null; renderSales(); if (items.length) render(); var w = $('sales'); if (w) w.scrollIntoView({block: 'start', behavior: 'smooth'}); };
   }
 
   // ---- Test only: when the job is live, it touches just this one sale (saved in $app.settings.liveOnly) ----
@@ -1099,7 +1308,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       var on = !(campEdit && !campEdit.id) && (x.camp ? sale.camp && sale.camp.id === x.camp.id : !sale.camp && sale.k === x.k && sale.y === x.y);
       return '<button data-i="' + i + '"' + (on ? ' class="on"' : '') + '>' + esc(x.camp ? x.name : x.name.replace(' sale', '') + ' ' + x.y) + '</button>';
     }).join('') + '<button data-new="1"' + (campEdit && !campEdit.id ? ' class="on"' : '') + '>+ New campaign</button>';
-    info(); renderCampForm();
+    info(); renderCampForm(); renderActive();
   }
   function info() {
     if (campEdit && !campEdit.id) { $('saleinfo').innerHTML = 'New campaign: fill it in below and save. It then shows up here as its own sale.'; return; }
