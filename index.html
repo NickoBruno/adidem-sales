@@ -713,7 +713,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
   function render() {
     var q = $('q').value.trim().toLowerCase();
-    var rows = items.map(rowOf);
+    var rows = items.filter(function (it) { return it.onHand > 0; }).map(rowOf); // sold out = hidden (Nicko, 23 Dec 2026)
     var need = rows.filter(function (x) { return x.r.need; }), done = need.filter(function (x) { return x.r.agreed; }).length;
     var days = Math.round((new Date(sale.date + 'T12:00:00') - new Date(ymd(new Date()) + 'T12:00:00')) / 864e5);
     var flat = sale.camp && sale.camp.mode === 'flat';
@@ -1022,11 +1022,11 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
         when + (nOwn ? ' \u00b7 ' + nOwn + ' size' + (nOwn > 1 ? 's' : '') + ' own price' : '') + ' \u00b7 ' + it.onHand + ' left', '<button class="btn small" data-rm="' + esc(o.id) + '">Remove</button>');
     }).join('') : '<div class="empty">Nothing yet. Find a style above to put it on sale.</div>';
     // On sale in Shopify now (compare-at above price on any size)
-    var allNow = items.filter(function (it) { return it.onSaleNow; });
-    $('ncount').textContent = allNow.length ? '\u00b7 ' + allNow.length : '';
+    var allNow = items.filter(function (it) { return it.onSaleNow && it.onHand > 0; }), soldOutNow = items.filter(function (it) { return it.onSaleNow && it.onHand <= 0; }).length; // sold out = hidden (Nicko, 23 Dec 2026)
+    $('ncount').textContent = (allNow.length ? '\u00b7 ' + allNow.length : '') + (soldOutNow ? ' \u00b7 ' + soldOutNow + ' sold out, hidden' : '');
     // Categories (Shopify product type) with how many styles of each are on sale, out of how many in stock.
     var cats = {}, stocked = {};
-    items.forEach(function (it) { var t = it.type || 'Other'; stocked[t] = (stocked[t] || 0) + 1; });
+    items.forEach(function (it) { if (it.onHand <= 0) return; var t = it.type || 'Other'; stocked[t] = (stocked[t] || 0) + 1; });
     allNow.forEach(function (it) { var t = it.type || 'Other'; cats[t] = (cats[t] || 0) + 1; });
     var catNames = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a] || (a < b ? -1 : 1); });
     if (ncat && !cats[ncat]) ncat = '';
