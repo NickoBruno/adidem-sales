@@ -216,6 +216,22 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
 .sw input:checked + i { background: var(--ok); }
 .sw input:checked + i::after { left: 21px; }
+.sp-pick { display: flex; flex-direction: column; gap: 10px; }
+.sp-got { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 4px 0 4px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 13px; color: var(--ink); max-width: 100%; }
+.sp-chip img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.sp-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; }
+.sp-chip button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--fill); color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; flex: none; }
+.sp-chip button:hover { color: var(--ink); }
+#spq { width: 100%; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 14px; box-sizing: border-box; }
+.sp-res { display: flex; flex-direction: column; }
+.sp-res:empty { display: none; }
+.sp-res { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.sp-hit { display: grid; grid-template-columns: 36px minmax(0,1fr) auto auto; gap: 12px; align-items: center; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: #fff; font: inherit; text-align: left; cursor: pointer; color: var(--ink); }
+.sp-hit:last-child { border-bottom: 0; } .sp-hit:hover { background: var(--fill); }
+.sp-hit img, .sp-hit .ph { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; background: var(--fill); }
+.sp-hit .t { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sp-hit small { display: block; font-size: 12px; color: var(--muted); }
+.sp-hit .p { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; } .sp-hit .add { font-size: 12px; font-weight: 500; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
 .chip { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
 .chip span { color: var(--muted); margin-left: 4px; }
@@ -415,7 +431,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     if (it.released && it.released > sale.date) return {skip: 'Not out yet'};
     if (it.onHand <= 0) return {skip: 'Sold out'};
     var cp = sale.camp;
-    if (cp && cp.cats && cp.cats.length && cp.cats.indexOf(it.type || 'Other') < 0) return {skip: 'Not in this campaign'};
+    if (cp && !inCamp(it, cp)) return {skip: 'Not in this campaign'};
     if (cp && cp.mode === 'flat') return {tier: 0, st: sellThrough(it), pct: Number(cp.pct) || 0, why: [cp.name + ': ' + (Number(cp.pct) || 0) + '% off everything in it']};
     var mo = Number(sale.date.slice(5, 7)), ssHalf = cp ? (mo >= 2 && mo <= 7) : sale.k === 'aug';
     var si = seasonIdx(it), cur = sale.y * 2 + (ssHalf ? 0 : 1);
@@ -508,7 +524,17 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   // ---- Review: every style that can sell at a sale gets looked at and its price agreed before the sale starts ----
   function saleKey(sl) { return sl.camp ? 'camp-' + sl.camp.id : sl.k + '-' + sl.y; }
   function rvDoc(sl) { var k = saleKey(sl); return (reviews[k] = reviews[k] || {}); }
-  function reviewable(it, sl) { return it.price > 0 && it.onHand > 0 && !(it.released && it.released > sl.date) && !(sl.camp && sl.camp.cats && sl.camp.cats.length && sl.camp.cats.indexOf(it.type || 'Other') < 0); }
+  function inCamp(it, cp) { if (!cp) return true; if (cp.scope === 'styles') return (cp.styles || []).indexOf(it.id) >= 0; return !(cp.cats && cp.cats.length && cp.cats.indexOf(it.type || 'Other') < 0); }
+  function reviewable(it, sl) { return it.price > 0 && it.onHand > 0 && !(it.released && it.released > sl.date) && inCamp(it, sl.camp); }
+  // Same % for all (Nicko, 23 Dec 2026): nothing to review. Every style in the campaign is agreed at its % off as soon as it's saved
+  // (margin floor still applies), and styles taken out of the campaign come off. Styles you set by hand keep your price.
+  function autoAgree(c) {
+    if (!c || c.mode !== 'flat' || !items.length) return false;
+    var sl = campSale(c), key = 'camp-' + c.id, old = reviews[key] || {}, doc = {}, at = new Date().toISOString(), keep = sale; sale = sl;
+    items.forEach(function (it) { if (!reviewable(it, sl)) return; var r = priceOf(it);
+      doc[it.id] = old[it.id] && old[it.id].hand ? old[it.id] : r.sale != null ? {price: r.sale, pct: r.pct, off: false, suggested: r.sale, at: at, auto: true} : {price: null, pct: null, off: true, at: at, auto: true}; });
+    sale = keep; reviews[key] = doc; saveReviews(); return true;
+  }
   function rowOf(it) {
     var r = priceOf(it), need = reviewable(it, sale), a = rvDoc(sale)[it.id], sug = r.sale != null ? r.sale : (r.skip ? null : it.price);
     if (a && need) r = a.off ? {skip: 'Left off this sale', agreed: a, why: r.why} : {sale: a.price < it.price ? a.price : null, full: !(a.price < it.price), pct: Math.round((1 - a.price / it.price) * 100), margin: it.cost ? Math.round((1 - it.cost / a.price) * 100) : null, agreed: a, why: r.why};
@@ -526,7 +552,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
   function agree(list) { // [{it, price, off, sug}]
     var doc = rvDoc(sale), at = new Date().toISOString();
-    list.forEach(function (x) { doc[x.it.id] = {price: x.off ? null : Math.round(x.price * 100) / 100, pct: x.off ? null : Math.round((1 - x.price / x.it.price) * 100), off: !!x.off, suggested: x.sug == null ? null : x.sug, at: at}; });
+    list.forEach(function (x) { doc[x.it.id] = {price: x.off ? null : Math.round(x.price * 100) / 100, pct: x.off ? null : Math.round((1 - x.price / x.it.price) * 100), off: !!x.off, suggested: x.sug == null ? null : x.sug, at: at, hand: true}; });
     saveReviews(); render();
   }
   // Search: every word typed must appear somewhere in the style's name,
@@ -542,7 +568,11 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     var rows = items.map(rowOf);
     var need = rows.filter(function (x) { return x.r.need; }), done = need.filter(function (x) { return x.r.agreed; }).length;
     var days = Math.round((new Date(sale.date + 'T12:00:00') - new Date(ymd(new Date()) + 'T12:00:00')) / 864e5);
-    $('review').innerHTML = need.length ? '<div class="rv"><div class="top"><b>' + (done === need.length ? 'All ' + need.length + ' prices reviewed \u2713' : done + ' of ' + need.length + ' prices reviewed') + '</b>' +
+    var flat = sale.camp && sale.camp.mode === 'flat';
+    if (flat) { var goes = need.filter(function (x) { return x.r.agreed && !x.r.agreed.off; }).length;
+      $('review').innerHTML = '<div class="rv"><div class="top"><b>' + goes + ' style' + (goes === 1 ? '' : 's') + ' going on sale at ' + (sale.camp.pct || 0) + '% off</b></div>' +
+        '<div class="sub">' + (days > 1 ? 'Starts in ' + days + ' days. ' : days === 1 ? 'Starts tomorrow. ' : days === 0 ? 'Starts today. ' : 'On now. ') + 'Nothing to review: every style in this campaign is agreed when you save it. Tap a style to change its price or keep it off.' + (need.length > goes ? ' ' + (need.length - goes) + ' held at full price by the ' + R.minMargin + '% margin floor or by hand.' : '') + '</div></div>'; }
+    else $('review').innerHTML = need.length ? '<div class="rv"><div class="top"><b>' + (done === need.length ? 'All ' + need.length + ' prices reviewed \u2713' : done + ' of ' + need.length + ' prices reviewed') + '</b>' +
       (done < need.length ? '<button class="btn small primary" id="rvnext">Review next \u00b7 ' + (need.length - done) + ' to go</button>' : '') + '</div>' +
       '<div class="bar"><i style="width:' + Math.round(done / need.length * 100) + '%"></i></div>' +
       '<div class="sub">' + (days > 1 ? 'Starts in ' + days + ' days. ' : days === 1 ? 'Starts tomorrow. ' : days === 0 ? 'Starts today. ' : 'On now. ') + 'Only agreed styles go on sale; ' + (need.length - done ? (need.length - done) + ' not reviewed stay at full price.' : 'every style is decided.') + '</div></div>' : '';
@@ -1066,15 +1096,16 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     pick = ups.slice().concat(camps.filter(function (c) { return (c.end || c.start) >= today; }).map(campSale)).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     if (sale.camp) { var still = pick.filter(function (x) { return x.camp && x.camp.id === sale.camp.id; })[0]; sale = still || ups[0]; }
     $('sales').innerHTML = pick.map(function (x, i) {
-      var on = x.camp ? sale.camp && sale.camp.id === x.camp.id : !sale.camp && sale.k === x.k && sale.y === x.y;
+      var on = !(campEdit && !campEdit.id) && (x.camp ? sale.camp && sale.camp.id === x.camp.id : !sale.camp && sale.k === x.k && sale.y === x.y);
       return '<button data-i="' + i + '"' + (on ? ' class="on"' : '') + '>' + esc(x.camp ? x.name : x.name.replace(' sale', '') + ' ' + x.y) + '</button>';
-    }).join('') + '<button data-new="1">+ New campaign</button>';
+    }).join('') + '<button data-new="1"' + (campEdit && !campEdit.id ? ' class="on"' : '') + '>+ New campaign</button>';
     info(); renderCampForm();
   }
   function info() {
+    if (campEdit && !campEdit.id) { $('saleinfo').innerHTML = 'New campaign: fill it in below and save. It then shows up here as its own sale.'; return; }
     $('saleinfo').innerHTML = sale.camp
       ? esc(sale.name) + ': ' + esc(longD(sale.date)) + ' ' + esc(t12(sale.camp.startTime || '00:00')) + (sale.end ? ' to ' + esc(longD(sale.end)) + ' ' + esc(t12(sale.camp.endTime || '23:59')) : ', no end date') + ' \u00b7 ' + (sale.camp.mode === 'flat' ? (sale.camp.pct || 0) + '% off' : 'suggested prices') +
-        (sale.camp.cats && sale.camp.cats.length ? ' \u00b7 ' + esc(sale.camp.cats.join(', ')) : ' \u00b7 every category') + ' <button class="lnk" data-camp="edit">Edit campaign</button>'
+        (sale.camp.scope === 'styles' ? ' \u00b7 ' + (sale.camp.styles || []).length + ' chosen style' + ((sale.camp.styles || []).length === 1 ? '' : 's') : sale.camp.cats && sale.camp.cats.length ? ' \u00b7 ' + esc(sale.camp.cats.join(', ')) : ' \u00b7 every category') + ' <button class="lnk" data-camp="edit">Edit campaign</button>'
       : esc(sale.name) + ': starts ' + esc(longD(sale.date)) + ' 12:00 am, ends ' + esc((function () { var e = new Date(sale.date + 'T00:00:00'); e.setHours(e.getHours() + (sale.k === 'bf' ? 96 : 100)); return longD(ymd(e)) + ' ' + t12(String(e.getHours()).padStart(2, '0') + ':00'); })()) + ' (Toronto). Suggestions are worked out for that date.';
   }
   function renderCampForm() {
@@ -1087,10 +1118,26 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       '<div class="ed-sec"><div class="ed-lbl">Discount</div><div class="ed-row"><div class="seg mini" data-c="mode"><button data-m="suggest"' + (c.mode !== 'flat' ? ' class="on"' : '') + '>Suggested per style</button><button data-m="flat"' + (c.mode === 'flat' ? ' class="on"' : '') + '>Same % for all</button></div>' +
         '<input type="number" class="val" data-c="pct" min="1" max="70" placeholder="%" value="' + esc(c.pct != null ? c.pct : '') + '"' + (c.mode === 'flat' ? '' : ' style="display:none"') + '>' +
         '<span class="hint">' + (c.mode === 'flat' ? 'Every style in it at this % off (35% margin floor still applies).' : 'Same rules as the yearly sales: season age, sizes left, how fast it sells, price vs similar styles.') + '</span></div></div>' +
-      '<div class="ed-sec"><div class="ed-lbl">Categories <span class="hint">None picked = every category</span></div><div class="chips">' +
-        tn.map(function (t) { return '<button class="chip' + ((c.cats || []).indexOf(t) >= 0 ? ' on' : '') + '" data-cat="' + esc(t) + '">' + esc(t) + '<span>' + types[t] + '</span></button>'; }).join('') + '</div></div>' +
+      '<div class="ed-sec"><div class="ed-lbl">What\'s in it</div><div class="ed-row" style="margin-bottom:10px"><div class="seg mini" data-c="scope"><button data-s="cats"' + (c.scope !== 'styles' ? ' class="on"' : '') + '>Categories</button><button data-s="styles"' + (c.scope === 'styles' ? ' class="on"' : '') + '>Specific styles</button></div>' +
+        '<span class="hint">' + (c.scope === 'styles' ? 'Only the styles you pick go on sale.' : 'None picked = every category.') + '</span></div>' +
+        (c.scope === 'styles' ? stylePicker(c)
+          : '<div class="chips">' + tn.map(function (t) { return '<button class="chip' + ((c.cats || []).indexOf(t) >= 0 ? ' on' : '') + '" data-cat="' + esc(t) + '">' + esc(t) + '<span>' + types[t] + '</span></button>'; }).join('') + '</div>') + '</div>' +
       '<div class="ed-act"><button class="btn small primary" data-camp="save">Save campaign</button><button class="btn small" data-camp="cancel">Cancel</button><span class="sp"></span>' +
         (c.id ? '<button class="lnk" data-camp="del">Delete campaign</button>' : '') + '</div><p class="ed-msg" id="campmsg"></p></div>';
+  }
+  function stylePicker(c) {
+    var got = (c.styles || []).map(byIdS).filter(Boolean);
+    return '<div class="sp-pick">' + (got.length ? '<div class="sp-got">' + got.map(function (it) { return '<span class="sp-chip">' + (it.img ? '<img src="' + esc(it.img) + '" alt="">' : '') + '<span>' + esc(it.p) + (it.c ? ' \u00b7 ' + esc(it.c) : '') + '</span><button type="button" data-unpick="' + esc(it.id) + '" aria-label="Take out">\u00d7</button></span>'; }).join('') + '</div>' : '') +
+      '<input type="search" id="spq" placeholder="Search a style or colour to add" autocomplete="off"><div id="spres" class="sp-res"></div></div>';
+  }
+  function byIdS(id) { for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i]; return null; }
+  function styleResults() {
+    var box = $('spres'), q = ($('spq') || {}).value; if (!box) return; q = String(q || '').trim().toLowerCase();
+    if (!q) { box.innerHTML = ''; return; }
+    var picked = campEdit.styles || [], hits = items.filter(function (it) { return it.price > 0 && it.onHand > 0 && picked.indexOf(it.id) < 0 && hit(it, q); }).slice(0, 8);
+    box.innerHTML = hits.length ? hits.map(function (it) { return '<button type="button" class="sp-hit" data-pick="' + esc(it.id) + '">' + (it.img ? '<img src="' + esc(it.img) + '" alt="">' : '<span class="ph"></span>') +
+      '<span class="t">' + esc(it.p) + (it.c ? ' \u00b7 ' + esc(it.c) : '') + '<small>' + esc([it.type || 'Other', it.onHand + ' left'].join(' \u00b7 ')) + '</small></span><span class="p">' + m2(it.price) + '</span><span class="add">Add</span></button>'; }).join('')
+      : '<p class="hint" style="margin:8px 2px">No style in stock matches.</p>';
   }
   function saveCamps() {
     renderOnly();
@@ -1102,27 +1149,32 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   $('tab-events').addEventListener('click', function (e) {
     var b = e.target.closest('#sales button');
     if (b) {
-      if (b.getAttribute('data-new')) { campEdit = {mode: 'suggest', cats: [], start: ymd(new Date())}; renderCampForm(); return; }
+      if (b.getAttribute('data-new')) { campEdit = {mode: 'flat', scope: 'styles', styles: [], cats: [], start: ymd(new Date())}; renderSales(); var nm = $('campform').querySelector('[data-c="name"]'); if (nm) { nm.focus(); nm.scrollIntoView({block: 'center', behavior: 'smooth'}); } return; }
       sale = pick[Number(b.getAttribute('data-i'))]; campEdit = null; open = null; renderSales(); if (items.length) render(); return;
     }
     var ca = e.target.getAttribute && e.target.getAttribute('data-camp');
     var form = $('campform').querySelector('.ed');
     if (ca === 'edit') { campEdit = JSON.parse(JSON.stringify(sale.camp)); renderCampForm(); return; }
     if (!form || !form.contains(e.target)) return;
+    var sc = e.target.closest('[data-s]'); if (sc) { readCamp(form); campEdit.scope = sc.getAttribute('data-s'); campEdit.styles = campEdit.styles || []; renderCampForm(); return; }
+    var pk = e.target.closest('[data-pick]'); if (pk) { readCamp(form); var qv = $('spq').value; campEdit.styles = (campEdit.styles || []).concat([pk.getAttribute('data-pick')]); renderCampForm(); $('spq').value = qv; $('spq').focus(); styleResults(); return; }
+    var up = e.target.closest('[data-unpick]'); if (up) { readCamp(form); var u = up.getAttribute('data-unpick'); campEdit.styles = (campEdit.styles || []).filter(function (x) { return x !== u; }); renderCampForm(); return; }
     var m = e.target.closest('[data-m]'); if (m) { campEdit.mode = m.getAttribute('data-m'); readCamp(form); renderCampForm(); return; }
     var chip = e.target.closest('.chip'); if (chip) { readCamp(form); var t = chip.getAttribute('data-cat'), i = campEdit.cats.indexOf(t); if (i >= 0) campEdit.cats.splice(i, 1); else campEdit.cats.push(t); renderCampForm(); return; }
-    if (ca === 'cancel') { campEdit = null; renderCampForm(); return; }
-    if (ca === 'del') { camps = camps.filter(function (x) { return x.id !== campEdit.id; }); campEdit = null; sale = ups[0]; saveCamps(); renderSales(); if (items.length) render(); return; }
+    if (ca === 'cancel') { campEdit = null; renderSales(); return; }
+    if (ca === 'del') { if (reviews['camp-' + campEdit.id]) { delete reviews['camp-' + campEdit.id]; saveReviews(); } camps = camps.filter(function (x) { return x.id !== campEdit.id; }); campEdit = null; sale = ups[0]; saveCamps(); renderSales(); if (items.length) render(); return; }
     if (ca === 'save') {
       readCamp(form); var c = campEdit;
-      var bad = !c.name ? 'Give it a name.' : !c.start ? 'Pick a start date.' : c.end && c.end < c.start ? 'The end date is before the start.' : c.mode === 'flat' && !(Number(c.pct) > 0) ? 'Type the % off.' : '';
+      var bad = !c.name ? 'Give it a name.' : !c.start ? 'Pick a start date.' : c.end && c.end < c.start ? 'The end date is before the start.' : c.mode === 'flat' && !(Number(c.pct) > 0) ? 'Type the % off.' : c.scope === 'styles' && !(c.styles || []).length ? 'Add at least one style.' : c.end && c.end === c.start && (c.endTime || '23:59') <= (c.startTime || '00:00') ? 'The end time is before the start.' : '';
       if (bad) { $('campmsg').textContent = bad; return; }
       if (!c.id) { c.id = 'c' + Date.now().toString(36); c.over = {}; c.at = new Date().toISOString(); camps.push(c); }
       else camps = camps.map(function (x) { return x.id === c.id ? c : x; });
       if (c.mode === 'flat') c.pct = Math.max(1, Math.min(R.maxOff, Number(c.pct)));
-      sale = campSale(c); campEdit = null; saveCamps(); renderSales(); if (items.length) render(); return;
+      if (c.scope !== 'styles') delete c.styles;
+      sale = campSale(c); campEdit = null; saveCamps(); autoAgree(c); renderSales(); if (items.length) render(); return;
     }
   });
+  $('tab-events').addEventListener('input', function (e) { if (e.target.id === 'spq') styleResults(); });
   function readCamp(form) {
     form.querySelectorAll('[data-c]').forEach(function (x) { if (x.tagName === 'INPUT') campEdit[x.getAttribute('data-c')] = x.value.trim(); });
   }
