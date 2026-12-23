@@ -233,7 +233,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .sp-hit .t { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sp-hit small { display: block; font-size: 12px; color: var(--muted); }
 .sp-hit .p { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; } .sp-hit .add { font-size: 12px; font-weight: 500; }
 .ac-list { display: flex; flex-direction: column; }
-.ac-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 12px; gap: 16px; align-items: center; padding: 14px 4px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.ac-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 16px; align-items: center; padding: 14px 4px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .ac-row:first-child { border-top: 0; } .ac-row:hover { background: var(--fill); border-radius: 10px; } .ac-row.cur .ac-n { text-decoration: underline; text-underline-offset: 4px; }
 .ac-n { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-d { margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -241,9 +241,10 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .ac-st { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--fill); color: var(--muted); }
 .ac-st::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .ac-st.on { background: var(--ok-soft); color: var(--ok); } .ac-st.soon { background: var(--warn-soft); color: var(--warn); } .ac-st.done::before { display: none; }
-.ac-row .chev { color: var(--muted); }
+.ac-edit { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; } .ac-edit:hover { background: var(--panel, #fff); }
+.yend { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: 6px; } .yend input { height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: none; font: inherit; font-size: 12px; width: auto !important; }
 .ac-empty { font-size: 13px; color: var(--muted); margin: 0; }
-@media (max-width: 560px) { .ac-row { grid-template-columns: minmax(0, 1fr) auto 12px; row-gap: 6px; } .ac-off { grid-column: 1; grid-row: 2; } .ac-st { grid-column: 2; grid-row: 1 / span 2; } }
+@media (max-width: 560px) { .ac-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; } .ac-off { grid-column: 1; grid-row: 2; } .ac-st { grid-column: 2; grid-row: 1; } .ac-edit { grid-column: 2; grid-row: 2; justify-self: end; } }
 .rp { display: flex; flex-direction: column; gap: 18px; }
 .rp-sec { display: flex; flex-direction: column; gap: 8px; }
 .rp-h { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ink); } .rp-h span { margin-left: 8px; font-weight: 400; color: var(--muted); }
@@ -383,6 +384,20 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 #dlg .sdx-drag input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--ink); }
 #dlg .sdx-drag input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--ink); }
 #dlg .sdx-drag input[type=range]:focus-visible { outline: none; } #dlg .sdx-drag input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--line), 0 0 0 1px var(--ink); }
+#dlg .sdx-sizes { border-top: 1px solid var(--line); padding-top: 12px; font-size: 12px; }
+#dlg .sdx-sizes > summary { display: flex; gap: 8px; align-items: baseline; cursor: pointer; list-style: none; color: var(--ink); }
+#dlg .sdx-sizes > summary::-webkit-details-marker { display: none; }
+#dlg .sdx-sizes > summary::before { content: '\203A'; display: inline-block; width: 10px; color: var(--muted); transition: transform .15s; }
+#dlg .sdx-sizes[open] > summary::before { transform: rotate(90deg); }
+#dlg .sdx-sizes > summary em { font-style: normal; color: var(--muted); }
+#dlg .sdx-szl { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 24px; margin-top: 8px; }
+#dlg .sdx-sz { display: grid; grid-template-columns: 36px 1fr auto 88px; grid-template-areas: "z l o p"; column-gap: 10px; align-items: center; height: 42px; border-bottom: 1px solid var(--line); }
+#dlg .sdx-sz b { grid-area: z; font-weight: 600; font-size: 13px; } #dlg .sdx-sz span { grid-area: l; color: var(--muted); font-size: 12px; white-space: nowrap; }
+#dlg .sdx-sz i { grid-area: o; font-style: normal; font-size: 11px; color: var(--bad); white-space: nowrap; }
+#dlg .sdx-sz input { grid-area: p; width: 100%; height: 30px; padding: 0 8px; margin: 0; border: 1px solid var(--line); border-radius: 8px; background: none; font: inherit; font-size: 13px; text-align: right; box-sizing: border-box; -moz-appearance: textfield; }
+#dlg .sdx-sz input::-webkit-inner-spin-button, #dlg .sdx-sz input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+#dlg .sdx-sz.none { opacity: .55; }
+#dlg .sdx-szh { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
 </style></head>
 <body>
 <!-- Adidem Sales (Nicko, 14 Dec 2026): a Disco-style sale tool inside Shopify admin (Apps -> Adidem Sales).
@@ -515,10 +530,14 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     if (k === 'bf') { d = new Date(y, 10, 1, 12); d.setDate(1 + ((4 - d.getDay() + 7) % 7) + 22); return ymd(d); }
     return y + '-12-26';
   }
+  // Yearly sales run 100 hours (Black Friday 96) unless you set your own end (Nicko, 23 Dec 2026: Boxing Day 2026 runs to Jan 1, 12:00 am).
+  // Saved in the app's settings as saleEnds {"box-2026": "2027-01-01 00:00"} (Toronto time); the scheduler reads the same thing.
+  function yEnd(k, y) { var own = settings && settings.saleEnds && settings.saleEnds[k + '-' + y]; if (own) return own;
+    var e = new Date(saleDate(k, y) + 'T00:00:00'); e.setHours(e.getHours() + (k === 'bf' ? 96 : 100)); return ymd(e) + ' ' + String(e.getHours()).padStart(2, '0') + ':00'; }
   function upcoming() {
     var today = ymd(new Date()), out = [], y0 = new Date().getFullYear();
     for (var y = y0 - 1; y <= y0 + 2; y++) SALES.forEach(function (s) {
-      var d = saleDate(s[0], y), end = new Date(d + 'T12:00:00'); end.setDate(end.getDate() + 5);
+      var d = saleDate(s[0], y), end = new Date(yEnd(s[0], y).slice(0, 10) + 'T12:00:00'); end.setDate(end.getDate() + 1);
       if (ymd(end) >= today) out.push({k: s[0], y: y, date: d, name: s[1]});
     });
     return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 3);
@@ -662,7 +681,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
   function agree(list) { // [{it, price, off, sug}]
     var doc = rvDoc(sale), at = new Date().toISOString();
-    list.forEach(function (x) { doc[x.it.id] = {price: x.off ? null : Math.round(x.price * 100) / 100, pct: x.off ? null : Math.round((1 - x.price / x.it.price) * 100), off: !!x.off, suggested: x.sug == null ? null : x.sug, at: at, hand: true}; });
+    list.forEach(function (x) { doc[x.it.id] = {price: x.off ? null : Math.round(x.price * 100) / 100, pct: x.off ? null : Math.round((1 - x.price / x.it.price) * 100), off: !!x.off, suggested: x.sug == null ? null : x.sug, at: at, hand: true}; if (!x.off && x.sizes) doc[x.it.id].sizes = x.sizes; });
     saveReviews(); render();
   }
   // Search: every word typed must appear somewhere in the style's name,
@@ -716,7 +735,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       : '<span class="now">' + m2(it.price) + '</span><span class="full">' + esc(r.skip || 'Full price') + '</span>';
     var html = '<div class="prow' + (open === it.id ? ' open' : '') + (r.skip ? ' off' : '') + '" data-id="' + esc(it.id) + '">' + img +
       '<div class="t">' + esc(it.p) + (it.c ? ' \u00b7 ' + esc(it.c) : '') + (r.need ? (r.agreed ? '<span class="tag ok">\u2713 Agreed</span>' : '<span class="tag todo">To review</span>') : '') + (it.onSaleNow ? '<span class="tag">On sale now</span>' : '') +
-      '<div class="h">' + esc(hint) + '</div></div><div class="pr">' + pr + '</div><span class="chev">\u203a</span></div>';
+      '<div class="h">' + esc(hint + (r.agreed && r.agreed.sizes ? ' \u00b7 some sizes priced apart' : '')) + '</div></div><div class="pr">' + pr + '</div><span class="chev">\u203a</span></div>';
     if (false) {
       var o = ov()[it.id] || {}, sizes = it.vs.map(function (v) { return (v.size || 'One size') + ' ' + v.stock; }).join(' \u00b7 ');
       var sug = r.sug && !r.sug.skip ? r.sug.pct : null;
@@ -787,7 +806,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
   function openCard(it) {
     if (!it) return;
-    var dlg = $('dlg'), price = it.price, step = R.round, x = rowOf(it), r = x.r, need = r.need, ag = r.agreed;
+    var dlg = $('dlg'), price = it.price, step = R.round, x = rowOf(it), r = x.r, need = r.need, ag = r.agreed, sz = ag && ag.sizes ? JSON.parse(JSON.stringify(ag.sizes)) : {};
     var base = priceOf(it), sug = base.sale != null ? base.sale : price;
     var lowest = Math.ceil(price * (1 - R.maxOff / 100) / step) * step, p = ag && !ag.off ? ag.price : sug;
     var saleWord = sale.camp ? sale.name : sale.name.replace(' sale', '');
@@ -811,7 +830,12 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
         (function () { var ls = lastSaleOf(it, sale.date); if (!ls) return '<div class="sdx-last muted">Never on sale before.</div>';
           return '<div class="sdx-last"><span>Last sale</span><b>' + m0(ls.price) + '</b><em>' + Math.round((1 - ls.price / price) * 100) + '% off \u00b7 ' + esc(ls.name) + ', ' + esc(new Date(ls.date + 'T12:00:00').toLocaleDateString('en-CA', {month: 'short', day: 'numeric', year: 'numeric'})) + '</em>' +
             (need ? '<button type="button" data-p="' + ls.price + '">Use</button>' : '') + '</div>'; })() +
-        '<div class="sdx-whybox" id="cdwhy"></div><button type="button" class="sdx-reset" id="cdreset"></button><div class="sdx-warn" id="cdwarn"></div></div>' +
+        '<div class="sdx-whybox" id="cdwhy"></div><button type="button" class="sdx-reset" id="cdreset"></button><div class="sdx-warn" id="cdwarn"></div>' +
+        (need && it.vs.length > 1 ? '<details class="sdx-sizes"' + (Object.keys(sz).length ? ' open' : '') + '><summary><span>Price per size</span><em id="cdszn"></em></summary><div class="sdx-szl">' +
+          it.vs.map(function (v) { var reg = Math.max(v.price, v.ca || 0);
+            return '<label class="sdx-sz' + (v.stock ? '' : ' none') + '"><b>' + esc(v.size || 'One size') + '</b><span>' + v.stock + ' left</span><i id="szo-' + esc(v.id.split('/').pop()) + '"></i>' +
+              '<input type="number" inputmode="decimal" min="0" max="' + reg + '" step="0.01" data-sz="' + esc(v.id) + '" value="' + esc(sz[v.id] != null ? sz[v.id] : '') + '" aria-label="' + esc(v.size || 'One size') + ' price"></label>'; }).join('') +
+          '</div><p class="sdx-szh">Leave a size empty to use the price above. Type its regular price to keep that size at full price.</p></details>' : '') + '</div>' +
       '<div class="sdx-sum" id="cdsum"></div>' +
       (need ? '<div class="sdx-foot"><div class="sdx-links"><button type="button" id="cdoff">Keep full price</button>' + (ag ? '<button type="button" id="cdun">Decide later</button>' : '') + '</div><span class="sdx-left" id="cdleft"></span><button type="button" class="btn primary sdx-go" id="cdgo"></button></div>'
             : '<button type="submit" class="btn primary sdx-go">Done</button><p class="sdx-why">' + esc(r.skip || 'Not part of this sale') + '</p>') +
@@ -841,14 +865,20 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       $('cdsum').innerHTML =
         cellH(pr != null && mg < R.minMargin ? 'bad' : '', 'We make each', pr == null ? '\u2014' : m0(pr), pr == null ? 'no cost in Shopify' : mg + '% margin') +
         cellH(!b ? '' : b.owe <= 0 ? 'ok' : b.ok ? '' : 'bad', 'Paid for itself', !b ? '\u2014' : b.owe <= 0 ? 'Yes' : b.ok ? 'After ' + b.units + ' more' : 'Not at this price', !b ? 'no cost in Shopify' : b.owe <= 0 ? m0(-b.owe) + ' profit so far' : b.ok ? 'of the ' + b.left + ' left' : m0(-b.ifAll) + ' short if all sell') +
-        cellH('', 'If all ' + it.onHand + ' sell', m0(p * it.onHand), pr != null && pr > 0 ? m0(pr * it.onHand) + ' profit' : 'at ' + mp(p) + ' each');
+        (function () { var tot = 0, prof = 0; it.vs.forEach(function (v) { var q = szOf(v); tot += q * v.stock; prof += (q - (it.cost || 0)) * v.stock; });
+          return cellH('', 'If all ' + it.onHand + ' sell', m0(tot), it.cost ? m0(prof) + ' profit' : Object.keys(sz).length ? 'sizes priced apart' : 'at ' + mp(p) + ' each'); })();
+      var nsz = Object.keys(sz).length; if ($('cdszn')) $('cdszn').textContent = nsz ? nsz + ' size' + (nsz === 1 ? '' : 's') + ' set apart' : 'all at ' + mp(p);
+      it.vs.forEach(function (v) { var el = $('szo-' + v.id.split('/').pop()); if (!el) return; var q = szOf(v), reg = Math.max(v.price, v.ca || 0), o = Math.round((1 - q / reg) * 100);
+        el.textContent = sz[v.id] != null ? (o > 0 ? o + '% off' : 'full price') : ''; var inp = el.nextSibling; if (inp) inp.placeholder = mp(Math.min(p, reg)).replace('$', ''); });
       $('cdwarn').textContent = p <= 0 ? 'Free: we\u2019d give these away.' : pr != null && pr < 0 ? 'Below what it costs us: we lose ' + m2(-pr) + ' on each one.' : mg != null && mg < R.minMargin ? 'Under your ' + R.minMargin + '% lowest margin.' : off > R.maxOff ? 'More than the usual ' + R.maxOff + '% most off.' : '';
-      if ($('cdgo')) $('cdgo').textContent = off > 0 ? (isAg ? 'Keep at ' : 'On sale at ') + mp(p) : 'Full price';
+      var szDiff = ag && JSON.stringify(ag.sizes || {}) !== JSON.stringify(sz);
+      if ($('cdgo')) $('cdgo').textContent = (off > 0 || Object.keys(sz).length ? (isAg && !szDiff ? 'Keep at ' : 'On sale at ') + mp(p) : 'Full price') + (Object.keys(sz).length ? ' + sizes' : '');
       if ($('cdleft')) { var lft = items.map(rowOf).filter(function (x) { return x.r.need && !x.r.agreed && x.it.id !== it.id; }).length; $('cdleft').textContent = lft ? lft + ' to go' : 'Last one'; }
     }
     function done(list) { agree(list); dlg.close(); var n = nextToReview(it.id); if (n) setTimeout(function () { openCard(n); }, 60); else { $('result').className = 'result'; $('result').textContent = 'Every price for the ' + saleWord + ' is reviewed.'; } }
-    var dragging = false; // the % bar goes anywhere from 0 to 100% off (Nicko, 23 Dec 2026); the margin warning still shows
-    dlg.oninput = function (e) { if (e.target.id === 'cdrange') { p = Math.round(price * (1 - Number(e.target.value) / 100) * 100) / 100; dragging = true; draw(); } };
+    var dragging = false, szOf = function (v) { return sz[v.id] != null ? Math.min(Number(sz[v.id]), Math.max(v.price, v.ca || 0)) : Math.min(p, Math.max(v.price, v.ca || 0)); }; // the % bar goes anywhere from 0 to 100% off (Nicko, 23 Dec 2026); the margin warning still shows
+    dlg.oninput = function (e) { var zk = e.target.getAttribute && e.target.getAttribute('data-sz'); if (zk) { var zv = e.target.value.trim(); if (zv === '' || isNaN(Number(zv))) delete sz[zk]; else sz[zk] = Math.max(0, Math.round(Number(zv) * 100) / 100); draw(); return; }
+      if (e.target.id === 'cdrange') { p = Math.round(price * (1 - Number(e.target.value) / 100) * 100) / 100; dragging = true; draw(); } };
     dlg.onclick = function (e) {
       if (e.target === dlg) { dlg.close(); return; }
       var n = e.target.getAttribute('data-n'), pv = e.target.getAttribute('data-p');
@@ -856,7 +886,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       if (n && need) { p = Number(n) < 0 ? Math.ceil(p / step - 1e-9) * step - step : Math.floor(p / step + 1e-9) * step + step; draw(); return; }
       if (pv && need) { p = Number(pv); draw(); return; }
       if (e.target.id === 'cdreset') { p = sug; draw(); return; }
-      if (e.target.id === 'cdgo') { done([{it: it, price: p, off: false, sug: sug}]); return; }
+      if (e.target.id === 'cdgo') { done([{it: it, price: p, off: false, sug: sug, sizes: Object.keys(sz).length ? sz : null}]); return; }
       if (e.target.id === 'cdoff') { done([{it: it, price: null, off: true, sug: sug}]); return; }
       if (e.target.id === 'cdun') { delete rvDoc(sale)[it.id]; saveReviews(); render(); dlg.close(); return; }
       if (e.target.id === 'cdshop') { window.open('shopify://admin/products/' + it.id.split('-')[0], '_top'); }
@@ -1008,7 +1038,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
   // ---- Needs a look: clashes, sales that should have ended, long-running sales, thin margins ----
   function renderWarns() {
-    var today = ymd(new Date()), ev = ups[0], evEnd = addDays(ev.date, ev.k === 'bf' ? 3 : 4), out = [];
+    var today = ymd(new Date()), ev = ups[0], evEnd = yEnd(ev.k, ev.y).slice(0, 10), out = [];
     var evSale = sale; sale = ev;
     oneoff.forEach(function (o) {
       var it = byId(o.id); if (!it) return; var nm = it.p + (it.c ? ' \u00b7 ' + it.c : '');
@@ -1139,7 +1169,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
   function rOptions() {
     var today = ymd(new Date()), y0 = new Date().getFullYear(), out = [];
-    for (var y = y0; y >= y0 - 2; y--) SALES.forEach(function (sl) { var d = saleDate(sl[0], y); var e = addDays(d, sl[0] === 'bf' ? 3 : 4); if (d <= today) out.push({k: sl[0], y: y, from: d, to: e > today ? today : e, name: sl[1].replace(' sale', '') + ' ' + y, live: e >= today}); });
+    for (var y = y0; y >= y0 - 2; y--) SALES.forEach(function (sl) { var d = saleDate(sl[0], y); var e = yEnd(sl[0], y).slice(0, 10); if (d <= today) out.push({k: sl[0], y: y, from: d, to: e > today ? today : e, name: sl[1].replace(' sale', '') + ' ' + y, live: e >= today}); });
     out.sort(function (a, b) { return a.from < b.from ? 1 : -1; });
     camps.slice().sort(function (a, b) { return a.start < b.start ? 1 : -1; }).forEach(function (c) { if (c.start <= today) { var e = c.end && c.end < today ? c.end : today; out.push({k: 'camp', from: c.start, to: e, name: c.name, live: !c.end || c.end >= today, cats: c.cats, camp: c}); } });
     out.push({k: 'every', from: addDays(today, -30), to: today, name: 'Everyday, last 30 days', onlyNow: true});
@@ -1173,7 +1203,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     $('rinfo').innerHTML = '<b>' + esc(o.k === 'camp' || o.k === 'every' || o.k === 'custom' ? o.name : o.name) + '</b> \u00b7 ' + fmtD(o.from) + ' to ' + fmtD(o.to) + ', ' + o.from.slice(0, 4) + (o.live ? ' (running now, so far)' : '') +
       (o.onlyNow ? '. Only styles with a crossed-out price right now.' : o.k === 'custom' ? '. Everything sold in these dates, sale or not.' : o.k === 'camp' ? '. Everything sold in these dates' + (o.cats && o.cats.length ? ' in ' + esc(o.cats.join(', ')) : '') + '.' : '. Compared with the same sale the year before.');
     $('rstats').innerHTML = ''; $('rbody').innerHTML = '<div class="empty">Adding up the sales\u2026</div>';
-    var ly = o.k !== 'every' && o.k !== 'camp' ? {from: saleDate(o.k, o.y - 1), to: addDays(saleDate(o.k, o.y - 1), o.k === 'bf' ? 3 : 4)} : null;
+    var ly = /^(aug|bf|box)$/.test(o.k) ? {from: saleDate(o.k, o.y - 1), to: yEnd(o.k, o.y - 1).slice(0, 10)} : null;
     Promise.all([sqlSold(o.from, o.to), ly ? sqlSold(ly.from, ly.to).catch(function () { return null; }) : null]).then(function (res) {
       if (rOpts[rSel] !== o) return; rDone = true;
       var t = rSum(res[0], o.onlyNow), last = res[1] ? rSum(res[1], false) : null;
@@ -1232,7 +1262,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   function addHours(d, h) { var e = new Date(d + 'T00:00:00'); e.setHours(e.getHours() + h); return ymd(e) + ' ' + String(e.getHours()).padStart(2, '0') + ':00'; }
   function activeList() {
     var now = torNow(), back = addHours(now.slice(0, 10), -72), out = [];
-    var all = ups.map(function (u) { return {sl: u, key: u.k + '-' + u.y, name: u.name.replace(' sale', '') + ' ' + u.y, start: u.date + ' 00:00', end: addHours(u.date, u.k === 'bf' ? 96 : 100)}; })
+    var all = ups.map(function (u) { return {sl: u, key: u.k + '-' + u.y, name: u.name.replace(' sale', '') + ' ' + u.y, start: u.date + ' 00:00', end: yEnd(u.k, u.y)}; })
       .concat(camps.map(function (c) { return {sl: campSale(c), key: 'camp-' + c.id, name: c.name || 'Campaign', start: c.start + ' ' + (c.startTime || '00:00'), end: c.end ? c.end + ' ' + (c.endTime || '23:59') : null, camp: c}; }));
     all.forEach(function (a) {
       var doc = reviews[a.key] || {}, ids = Object.keys(doc).filter(function (k) { return doc[k] && !doc[k].off && doc[k].price != null; });
@@ -1260,11 +1290,16 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       var line = (a.state === 'done' ? 'Ended ' + when(a.end) : a.state === 'on' ? (a.end ? 'Ends ' + when(a.end) : 'No end date') : 'Starts ' + when(a.start) + (a.end ? ' \u00b7 ends ' + when(a.end) : '')) +
         ' \u00b7 ' + a.n + ' style' + (a.n === 1 ? '' : 's') + (c ? (c.scope === 'styles' ? '' : c.cats && c.cats.length ? ' in ' + c.cats.join(', ') : '') : '');
       var cur = sale && (a.camp ? sale.camp && sale.camp.id === a.camp.id : !sale.camp && sale.k === a.sl.k && sale.y === a.sl.y);
-      return '<button type="button" class="ac-row' + (cur ? ' cur' : '') + '" data-act="' + i + '"><span><div class="ac-n">' + esc(a.name) + '</div><div class="ac-d">' + esc(line) + '</div></span>' +
-        '<span class="ac-off">' + esc(off) + '</span><span class="ac-st ' + a.state + '">' + esc(st) + '</span><span class="chev">\u203a</span></button>';
+      return '<div role="button" tabindex="0" class="ac-row' + (cur ? ' cur' : '') + '" data-act="' + i + '"><span><div class="ac-n">' + esc(a.name) + '</div><div class="ac-d">' + esc(line) + '</div></span>' +
+        '<span class="ac-off">' + esc(off) + '</span><span class="ac-st ' + a.state + '">' + esc(st) + '</span>' +
+        '<button type="button" class="ac-edit" data-edit="' + i + '">' + (a.camp ? 'Edit' : 'Prices') + '</button></div>';
     }).join('') + '</div>';
-    box.onclick = function (e) { var r = e.target.closest('[data-act]'); if (!r) return; var a = xs[Number(r.getAttribute('data-act'))];
-      sale = a.sl; campEdit = null; open = null; renderSales(); if (items.length) render(); var w = $('sales'); if (w) w.scrollIntoView({block: 'start', behavior: 'smooth'}); };
+    box.onclick = function (e) { var ed = e.target.closest('[data-edit]'), r = e.target.closest('[data-act]'); if (!r) return; var a = xs[Number(r.getAttribute('data-act'))];
+      sale = a.sl; open = null;
+      if (ed && a.camp) { campEdit = JSON.parse(JSON.stringify(a.camp)); renderSales(); if (items.length) render(); var f = $('campform'); if (f) f.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
+      campEdit = null; renderSales(); if (items.length) render();
+      var w = ed ? $('review') : $('sales'); if (w) w.scrollIntoView({block: 'start', behavior: 'smooth'}); };
+    box.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ac-row')) { e.preventDefault(); e.target.click(); } };
   }
 
   // ---- Test only: when the job is live, it touches just this one sale (saved in $app.settings.liveOnly) ----
@@ -1315,8 +1350,17 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     $('saleinfo').innerHTML = sale.camp
       ? esc(sale.name) + ': ' + esc(longD(sale.date)) + ' ' + esc(t12(sale.camp.startTime || '00:00')) + (sale.end ? ' to ' + esc(longD(sale.end)) + ' ' + esc(t12(sale.camp.endTime || '23:59')) : ', no end date') + ' \u00b7 ' + (sale.camp.mode === 'flat' ? (sale.camp.pct || 0) + '% off' : 'suggested prices') +
         (sale.camp.scope === 'styles' ? ' \u00b7 ' + (sale.camp.styles || []).length + ' chosen style' + ((sale.camp.styles || []).length === 1 ? '' : 's') : sale.camp.cats && sale.camp.cats.length ? ' \u00b7 ' + esc(sale.camp.cats.join(', ')) : ' \u00b7 every category') + ' <button class="lnk" data-camp="edit">Edit campaign</button>'
-      : esc(sale.name) + ': starts ' + esc(longD(sale.date)) + ' 12:00 am, ends ' + esc((function () { var e = new Date(sale.date + 'T00:00:00'); e.setHours(e.getHours() + (sale.k === 'bf' ? 96 : 100)); return longD(ymd(e)) + ' ' + t12(String(e.getHours()).padStart(2, '0') + ':00'); })()) + ' (Toronto). Suggestions are worked out for that date.';
+      : esc(sale.name) + ': starts ' + esc(longD(sale.date)) + ' 12:00 am, ends ' + esc(longD(yEnd(sale.k, sale.y).slice(0, 10)) + ' ' + t12(yEnd(sale.k, sale.y).slice(11))) + ' (Toronto)' +
+        (settings.saleEnds && settings.saleEnds[sale.k + '-' + sale.y] ? ', your own end date' : '') + '. <button class="lnk" data-camp="yend">Change end</button>' + yEndForm();
   }
+  var yEditing = false;
+  function yEndForm() { if (!yEditing) return ''; var e = yEnd(sale.k, sale.y), own = settings.saleEnds && settings.saleEnds[sale.k + '-' + sale.y];
+    return '<span class="yend"><input type="date" id="yed" value="' + e.slice(0, 10) + '"><input type="time" id="yet" value="' + e.slice(11) + '"><button class="btn small primary" data-camp="yendsave">Save</button>' +
+      (own ? '<button class="btn small" data-camp="yendreset">Back to ' + (sale.k === 'bf' ? 96 : 100) + ' hours</button>' : '') + '<button class="btn small" data-camp="yendcancel">Cancel</button></span>'; }
+  function saveYEnd(val) { settings.saleEnds = settings.saleEnds || {}; if (val) settings.saleEnds[sale.k + '-' + sale.y] = val; else delete settings.saleEnds[sale.k + '-' + sale.y]; settings.at = new Date().toISOString();
+    yEditing = false; info(); renderActive();
+    if (installId) gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'settings', type: 'json', value: JSON.stringify(settings)}]}).then(function (d) { var er = d.metafieldsSet.userErrors[0]; if (er) throw new Error(er.message); })
+      .catch(function (e) { $('saleinfo').textContent = 'Couldn\'t save the end date (' + ((e && e.message) || e) + ').'; }); }
   function renderCampForm() {
     if (!campEdit) { $('campform').innerHTML = ''; return; }
     var c = campEdit, types = {}; items.forEach(function (it) { if (it.onHand > 0) types[it.type || 'Other'] = (types[it.type || 'Other'] || 0) + 1; });
@@ -1364,6 +1408,10 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     var ca = e.target.getAttribute && e.target.getAttribute('data-camp');
     var form = $('campform').querySelector('.ed');
     if (ca === 'edit') { campEdit = JSON.parse(JSON.stringify(sale.camp)); renderCampForm(); return; }
+    if (ca === 'yend') { yEditing = true; info(); return; }
+    if (ca === 'yendcancel') { yEditing = false; info(); return; }
+    if (ca === 'yendreset') { saveYEnd(null); return; }
+    if (ca === 'yendsave') { var yd = $('yed').value, yt = $('yet').value || '00:00'; if (!yd || yd + ' ' + yt <= sale.date + ' 00:00') { $('yed').focus(); return; } saveYEnd(yd + ' ' + yt); return; }
     if (!form || !form.contains(e.target)) return;
     var sc = e.target.closest('[data-s]'); if (sc) { readCamp(form); campEdit.scope = sc.getAttribute('data-s'); campEdit.styles = campEdit.styles || []; renderCampForm(); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { readCamp(form); var qv = $('spq').value; campEdit.styles = (campEdit.styles || []).concat([pk.getAttribute('data-pick')]); renderCampForm(); $('spq').value = qv; $('spq').focus(); styleResults(); return; }
