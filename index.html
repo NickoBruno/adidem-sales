@@ -267,6 +267,11 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .ac-d { margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-off { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rscope { float: right; margin: -4px 0 8px 12px; } @media (max-width: 560px) { .rscope { float: none; margin: 0 0 10px; } }
+.keepl { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; } .keepl input { width: 64px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; color: var(--ink); text-align: center; }
+.ready { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); } .ready ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.ready li { position: relative; padding-left: 20px; font-size: 13px; color: var(--ink); } .ready li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+.ready li.ok::before { content: '\2713'; color: var(--ok); } .ready li.warn::before { content: '!'; color: var(--warn); left: 4px; } .ready li.bad::before { content: '\2715'; color: var(--bad); }
+.sch-prob { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--bad-soft); color: var(--bad); font-size: 13px; } .sch-prob ul { margin: 4px 0 0; padding-left: 18px; }
 .arm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
 .arm.on { background: var(--ok-soft); } .arm-st { font-weight: 600; color: var(--ok); } .arm .hint { flex: 1; min-width: 180px; } .arm .lnk { margin-left: auto; }
 .ac-off2 { height: 28px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; } .ac-off2:hover { color: var(--bad); }
@@ -523,6 +528,10 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     <label class="sw"><span id="blockst">Off</span><input type="checkbox" id="block"><i></i></label>
   </div>
   <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
+    <div><b>Protect the last units</b><p id="keepinfo">Sizes with this many left or fewer stay at full price, and go back to full price if they sell down during a sale. 0 = off.</p></div>
+    <label class="keepl"><input type="number" id="keeplast" min="0" max="20" step="1" value="0" inputmode="numeric"> left</label>
+  </div>
+  <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
     <div><b>Schedule</b><p id="schinfo">Sales start and end on their own, every 5 minutes, even with this page closed.</p></div>
   </div>
   <div id="schonly" class="ed-row" style="margin:10px 0"></div>
@@ -645,7 +654,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       var by = {}; ((q.tableData && q.tableData.rows) || []).forEach(function (r) { by[String(r.product_variant_id)] = {u: Number(r.net_items_sold) || 0, n: Number(r.net_sales) || 0}; });
       return by;
     }).catch(function (e) { return {__err: (e && e.message) || String(e)}; });
-    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; var rvw = d.currentAppInstallation.reviews; reviews = rvw ? JSON.parse(rvw.value || '{}') : {}; var sch = d.currentAppInstallation.sched; showSchedule(sch ? JSON.parse(sch.value || 'null') : null); renderOnly(); renderSales(); }).catch(function () {});
+    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); renderKeep(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; var rvw = d.currentAppInstallation.reviews; reviews = rvw ? JSON.parse(rvw.value || '{}') : {}; var sch = d.currentAppInstallation.sched; showSchedule(sch ? JSON.parse(sch.value || 'null') : null); renderOnly(); renderSales(); }).catch(function () {});
     return Promise.all([page(), soldP, instP]).then(function (res) { build(res[0], res[1]); });
   }
   function build(prods, sold) {
@@ -1312,6 +1321,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       (st.live ? '' : ' It works out what it would do; nothing changes in Shopify.') +
       (st.canWrite ? ' Permission to change prices: <b style="color:var(--ok)">yes</b>.' : ' Permission to change prices: <b>not yet</b>.');
     $('schbody').innerHTML = (st.next && st.next.length ? '<b>Coming up</b><ul>' + st.next.map(function (n) { return '<li>' + esc(n.name) + ' ' + (n.what === 'start' ? 'starts' : 'ends') + ' ' + esc(when(n.at)) + ' \u00b7 ' + n.styles + ' style' + (n.styles === 1 ? '' : 's') + '</li>'; }).join('') + '</ul>' : '<p class="rules">Nothing scheduled. Agree prices for a sale, or set an everyday sale, and it shows here.</p>') +
+      (st.problems && st.problems.length ? '<div class="sch-prob"><b>Needs a look</b> (GitHub emails you when a new one appears)<ul>' + st.problems.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '') +
       (st.log && st.log.length ? '<b>Last runs</b><ul>' + st.log.slice(-5).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '');
   }
 
@@ -1371,6 +1381,13 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     $('schonly').innerHTML = '<label>Live for <select id="liveonly">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>' +
       '<span class="hint">' + (cur ? 'Test only: when live, only this sale changes prices. Everything else waits.' : 'When live, every sale here changes prices on time.') + '</span>';
   }
+  function renderKeep() { var k = $('keeplast'); if (k && document.activeElement !== k) k.value = Number(settings.keepLast) || 0; }
+  $('keeplast').addEventListener('change', function (e) {
+    var n = Math.max(0, Math.min(20, Math.floor(Number(e.target.value) || 0))); e.target.value = n; settings.keepLast = n; settings.at = new Date().toISOString(); info();
+    if (!installId) return;
+    gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'settings', type: 'json', value: JSON.stringify(settings)}]}).then(function (d) { var x = d.metafieldsSet.userErrors[0]; if (x) throw new Error(x.message); $('keepinfo').textContent = n ? 'Saved: sizes with ' + n + ' or fewer left stay at full price.' : 'Off: every agreed size goes on sale.'; })
+      .catch(function (x) { $('keepinfo').textContent = 'Couldn\'t save that (' + ((x && x.message) || x) + ').'; });
+  });
   $('schonly').addEventListener('change', function (e) {
     if (e.target.id !== 'liveonly') return;
     settings.liveOnly = e.target.value; settings.at = new Date().toISOString(); renderOnly();
@@ -1413,7 +1430,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
         (sale.camp.scope === 'styles' ? ' \u00b7 ' + (sale.camp.styles || []).length + ' chosen style' + ((sale.camp.styles || []).length === 1 ? '' : 's') : sale.camp.cats && sale.camp.cats.length ? ' \u00b7 ' + esc(sale.camp.cats.join(', ')) : ' \u00b7 every category') + ' <button class="lnk" data-camp="edit">Edit campaign</button>'
       : esc(sale.name) + ': starts ' + esc(longD(sale.date)) + ' 12:00 am, ends ' + esc(longD(yEnd(sale.k, sale.y).slice(0, 10)) + ' ' + t12(yEnd(sale.k, sale.y).slice(11))) + ' (Toronto)' +
         (settings.saleEnds && settings.saleEnds[sale.k + '-' + sale.y] ? ', your own end date' : '') + '. <button class="lnk" data-camp="yend">Change end</button>' + yEndForm();
-    $('saleinfo').innerHTML += armHtml();
+    $('saleinfo').innerHTML += armHtml() + readyHtml();
   }
   // Active campaigns (Nicko, 24 Dec 2026): a sale only runs once it's added to Active campaigns (settings.on[key]).
   function saleKey(x) { x = x || sale; return x.camp ? 'camp-' + x.camp.id : x.k + '-' + x.y; }
@@ -1429,6 +1446,24 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       .catch(function (e) { $('saleinfo').textContent = 'Couldn\'t save that (' + ((e && e.message) || e) + '). Reload and try again.'; }); }
   function offTap(key) { var running = schedSt && (schedSt.running || []).indexOf(key) >= 0;
     if (offAsk !== key) { offAsk = key; info(); renderActive(); return; } setOn(key, false); void running; }
+  // Ready check (Nicko, 24 Dec 2026): what will happen when this sale starts, before customers see it.
+  function readyHtml() {
+    var key = saleKey(), st = sale.camp ? sale.camp.start + ' ' + (sale.camp.startTime || '00:00') : sale.date + ' 00:00',
+      en = sale.camp ? (sale.camp.end ? sale.camp.end + ' ' + (sale.camp.endTime || '23:59') : '') : yEnd(sale.k, sale.y), now = torNow();
+    if (en && en <= now) return '';
+    var doc = reviews[key] || {}, ids = agreedSet(key) || [], keep = Number(settings.keepLast) || 0, out = 0, low = 0, thin = [];
+    ids.forEach(function (id) { var it = items.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+      it.vs.forEach(function (v) { if (v.stock <= 0) out++; else if (keep && v.stock <= keep) low++; });
+      var p = Number(doc[id].price); if (it.cost && p && (p - it.cost) / p < 0.4) thin.push(it.p + (it.c ? ' \u00b7 ' + it.c : '')); });
+    var row = function (ok, t) { return '<li class="' + (ok === true ? 'ok' : ok === false ? 'bad' : 'warn') + '">' + t + '</li>'; };
+    var list = row(isOn(key), isOn(key) ? 'Added to Active campaigns' : 'Not added to Active campaigns yet: nothing will go on sale') +
+      row(ids.length ? true : false, ids.length ? ids.length + ' style' + (ids.length === 1 ? '' : 's') + ' agreed' + (st <= now ? '' : ' (agree the rest before it starts)') : 'No prices agreed yet') +
+      (items.length ? row(!out || null, out ? out + ' size' + (out === 1 ? ' is' : 's are') + ' already sold out (they just won\u2019t sell)' : 'No sold-out sizes') : '') +
+      (keep ? row(true, 'Last units protected: sizes with ' + keep + ' or fewer left stay full price' + (low ? ' (' + low + ' right now)' : '')) : row(null, 'Last units not protected (Settings, bottom of the page)')) +
+      (thin.length ? row(null, thin.length + ' style' + (thin.length === 1 ? '' : 's') + ' under 40% margin: ' + esc(thin.slice(0, 3).join(', ')) + (thin.length > 3 ? ' and ' + (thin.length - 3) + ' more' : '')) : ids.length ? row(true, 'Every agreed style keeps 40%+ margin') : '') +
+      row(en ? true : null, en ? 'Ends on its own' : 'No end date: it stays on until you remove it');
+    return '<div class="ready"><b>Ready check</b><ul>' + list + '</ul></div>';
+  }
   var yEditing = false;
   function yEndForm() { if (!yEditing) return ''; var e = yEnd(sale.k, sale.y), own = settings.saleEnds && settings.saleEnds[sale.k + '-' + sale.y];
     return '<span class="yend"><input type="date" id="yed" value="' + e.slice(0, 10) + '"><input type="time" id="yet" value="' + e.slice(11) + '"><button class="btn small primary" data-camp="yendsave">Save</button>' +
