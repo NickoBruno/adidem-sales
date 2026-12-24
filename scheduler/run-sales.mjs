@@ -144,6 +144,8 @@ export async function run() {
   const canWrite = (d.accessScopes || []).some((s) => s.handle === 'write_products');
   if (LIVE && !canWrite) throw new Error('SALES_LIVE is on but the app has no write_products permission yet. Nothing changed.');
   const only = (parse(d.settings, {}) || {}).liveOnly || '';
+  // Only sales added to Active campaigns in the app run (settings.on). Taking one off while it's on ends it now (Nicko, 24 Dec 2026).
+  const on = (data.settings || {}).on || {};
   const all = windows(data), held = {}; // variant id -> sale key holding it
   // Test only (live): just the chosen sale. Practice still works out everything.
   const ws = LIVE && only ? all.filter((w) => w.key === only) : all;
@@ -162,8 +164,9 @@ export async function run() {
   // 1. End what's over (before starting anything, so sizes are free again)
   for (const w of ws) {
     const a = state.active[w.key];
-    if (!a || !w.end || NOW < w.end) continue;
-    say(`${LIVE ? 'Ending' : 'Practice: would end'} ${w.name}: ${vidsOf(a).length} sizes back to their regular price.`);
+    const off = !on[w.key];
+    if (!a || (!off && (!w.end || NOW < w.end))) continue;
+    say(`${LIVE ? 'Ending' : 'Practice: would end'} ${w.name}${off ? ' (taken out of Active campaigns)' : ''}: ${vidsOf(a).length} sizes back to their regular price.`);
     if (LIVE) {
       const bk = parse((await gql(GETMF, {k: bkKey(w.key)})).currentAppInstallation.metafield, null);
       if (!bk) { say(`  No backup found for ${w.name}; prices left as they are. Check them in Shopify.`); }
@@ -179,16 +182,16 @@ export async function run() {
       }
     }
     for (const v of vidsOf(a)) delete held[vgid(v)];
-    delete state.active[w.key]; state.done[w.key] = NOW.toISOString();
+    delete state.active[w.key]; if (!off) state.done[w.key] = NOW.toISOString(); // taken off early: add it back and it can run again
   }
   // A finished sale counts as finished only for the dates it ran with: move it to a later start and it runs again (Nicko, 24 Dec 2026).
   const isDone = (w) => !!state.done[w.key] && new Date(state.done[w.key]) >= w.start;
   // Sales whose end passed before they could start: mark done so they never start late.
-  for (const w of ws) if (!state.active[w.key] && !isDone(w) && w.end && NOW >= w.end) { state.done[w.key] = NOW.toISOString(); say(`${w.name} ended before it started; skipped.`); }
+  for (const w of ws) if (on[w.key] && !state.active[w.key] && !isDone(w) && w.end && NOW >= w.end) { state.done[w.key] = NOW.toISOString(); say(`${w.name} ended before it started; skipped.`); }
 
   // 2. Start what's due
   for (const w of ws) {
-    if (state.active[w.key] || isDone(w) || NOW < w.start || (w.end && NOW >= w.end)) continue;
+    if (!on[w.key] || state.active[w.key] || isDone(w) || NOW < w.start || (w.end && NOW >= w.end)) continue;
     const pids = w.styles.map((s) => 'gid://shopify/Product/' + s.id.split('-')[0]);
     const cache = await products(pids);
     const plan = {}, byProduct = {}, backup = {}; let skipped = 0;
@@ -214,6 +217,7 @@ export async function run() {
   // 3. Status for the page
   const next = [];
   for (const w of ws) {
+    if (!on[w.key]) continue;
     if (!state.active[w.key] && !isDone(w) && NOW < w.start) next.push({name: w.name, what: 'start', at: w.start.toISOString(), styles: w.styles.length});
     if (w.end && !isDone(w) && NOW < w.end) next.push({name: w.name, what: 'end', at: w.end.toISOString(), styles: w.styles.length});
   }
