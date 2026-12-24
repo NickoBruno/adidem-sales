@@ -267,6 +267,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .ac-d { margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-off { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rscope { float: right; margin: -4px 0 8px 12px; } @media (max-width: 560px) { .rscope { float: none; margin: 0 0 10px; } }
+.sahandle { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); } .sahandle input { height: 30px; width: 150px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; color: var(--ink); }
 .keepl { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; } .keepl input { width: 64px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; color: var(--ink); text-align: center; }
 .sdx-sibs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; font-size: 12px; color: var(--muted); } .sdx-sibs > span:first-child { width: 100%; }
 .sib { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 4px; border-radius: 999px; background: var(--fill); color: var(--ink); } .sib img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; } .sib s { color: var(--muted); } .sib em { color: var(--muted); font-style: normal; }
@@ -530,6 +531,11 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     <label class="sw"><span id="blockst">Off</span><input type="checkbox" id="block"><i></i></label>
   </div>
   <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
+    <div><b>Add sale styles to Shop All</b><p id="sainfo">When a sale starts, styles going on sale that aren't in Shop All are added. When it ends, only the ones added are taken back out.</p>
+      <label class="sahandle">Collection handle <input type="text" id="sahandle" value="shop-all" spellcheck="false"></label></div>
+    <label class="sw"><span id="sast">Off</span><input type="checkbox" id="saon"><i></i></label>
+  </div>
+  <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
     <div><b>Protect the last units</b><p id="keepinfo">Sizes with this many left or fewer stay at full price, and go back to full price if they sell down during a sale. 0 = off.</p></div>
     <label class="keepl"><input type="number" id="keeplast" min="0" max="20" step="1" value="0" inputmode="numeric"> left</label>
   </div>
@@ -656,7 +662,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       var by = {}; ((q.tableData && q.tableData.rows) || []).forEach(function (r) { by[String(r.product_variant_id)] = {u: Number(r.net_items_sold) || 0, n: Number(r.net_sales) || 0}; });
       return by;
     }).catch(function (e) { return {__err: (e && e.message) || String(e)}; });
-    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); renderKeep(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; var rvw = d.currentAppInstallation.reviews; reviews = rvw ? JSON.parse(rvw.value || '{}') : {}; var sch = d.currentAppInstallation.sched; showSchedule(sch ? JSON.parse(sch.value || 'null') : null); renderOnly(); renderSales(); }).catch(function () {});
+    var instP = gql(INSTALL).then(function (d) { installId = d.currentAppInstallation.id; var v = d.currentAppInstallation.metafield; over = v ? JSON.parse(v.value || '{}') : {}; var w = d.currentAppInstallation.oneoff; oneoff = w ? JSON.parse(w.value || '[]') : []; var st = d.currentAppInstallation.settings; settings = st ? JSON.parse(st.value || '{}') : {}; showBlock(); renderKeep(); renderShopAll(); var cm = d.currentAppInstallation.camps; camps = cm ? JSON.parse(cm.value || '[]') : []; var rvw = d.currentAppInstallation.reviews; reviews = rvw ? JSON.parse(rvw.value || '{}') : {}; var sch = d.currentAppInstallation.sched; showSchedule(sch ? JSON.parse(sch.value || 'null') : null); renderOnly(); renderSales(); }).catch(function () {});
     return Promise.all([page(), soldP, instP]).then(function (res) { build(res[0], res[1]); });
   }
   function build(prods, sold) {
@@ -1394,6 +1400,23 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     $('schonly').innerHTML = '<label>Live for <select id="liveonly">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>' +
       '<span class="hint">' + (cur ? 'Test only: when live, only this sale changes prices. Everything else waits.' : 'When live, every sale here changes prices on time.') + '</span>';
   }
+  // Shop All during sales (Nicko, 24 Dec 2026)
+  function renderShopAll() {
+    var sa = settings.shopAll || {}, h = $('sahandle');
+    $('saon').checked = !!sa.on; $('sast').textContent = sa.on ? 'On' : 'Off'; if (h && document.activeElement !== h) h.value = sa.handle || 'shop-all';
+    if (typeof gql !== 'function' || !installId) return;
+    gql('query($h: String!) { collectionByIdentifier(identifier: {handle: $h}) { id title ruleSet { appliedDisjunctively } productsCount { count } } }', {h: sa.handle || 'shop-all'}).then(function (d) {
+      var c = d.collectionByIdentifier, base = sa.on ? '<b style="color:var(--ok)">On.</b> ' : '';
+      if (!c) { $('sainfo').innerHTML = base + '<span style="color:var(--bad)">No collection with the handle \u201c' + esc(sa.handle || 'shop-all') + '\u201d.</span> In Shopify: Products \u203a Collections \u203a Shop All \u203a the end of its web address is the handle.'; return; }
+      if (c.ruleSet) { $('sainfo').innerHTML = base + '<span style="color:var(--bad)">\u201c' + esc(c.title) + '\u201d is an automated collection, so styles can\u2019t be added by hand.</span> Its own conditions decide what\u2019s in it.'; return; }
+      $('sainfo').innerHTML = base + 'Found \u201c' + esc(c.title) + '\u201d (hand-picked, ' + (c.productsCount ? c.productsCount.count : '?') + ' products). ' + (sa.on ? 'Sale styles missing from it go in when a sale starts and come back out when it ends.' : 'Turn on to add sale styles while a sale runs.');
+    }).catch(function (e) { $('sainfo').textContent = 'Couldn\'t check the collection (' + ((e && e.message) || e) + ').'; });
+  }
+  function saveShopAll() { settings.at = new Date().toISOString(); renderShopAll(); if (!installId) return;
+    gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'settings', type: 'json', value: JSON.stringify(settings)}]}).then(function (d) { var x = d.metafieldsSet.userErrors[0]; if (x) throw new Error(x.message); })
+      .catch(function (x) { $('sainfo').textContent = 'Couldn\'t save that (' + ((x && x.message) || x) + ').'; }); }
+  $('saon').addEventListener('change', function (e) { settings.shopAll = settings.shopAll || {}; settings.shopAll.on = e.target.checked; if (!settings.shopAll.handle) settings.shopAll.handle = ($('sahandle').value || 'shop-all').trim(); saveShopAll(); });
+  $('sahandle').addEventListener('change', function (e) { settings.shopAll = settings.shopAll || {}; settings.shopAll.handle = e.target.value.trim().toLowerCase().replace(/^.*\/collections\//, '').replace(/[^a-z0-9-]/g, '') || 'shop-all'; e.target.value = settings.shopAll.handle; saveShopAll(); });
   function renderKeep() { var k = $('keeplast'); if (k && document.activeElement !== k) k.value = Number(settings.keepLast) || 0; }
   $('keeplast').addEventListener('change', function (e) {
     var n = Math.max(0, Math.min(20, Math.floor(Number(e.target.value) || 0))); e.target.value = n; settings.keepLast = n; settings.at = new Date().toISOString(); info();
@@ -1474,7 +1497,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       (items.length ? row(!out || null, out ? out + ' size' + (out === 1 ? ' is' : 's are') + ' already sold out (they just won\u2019t sell)' : 'No sold-out sizes') : '') +
       (keep ? row(true, 'Last units protected: sizes with ' + keep + ' or fewer left stay full price' + (low ? ' (' + low + ' right now)' : '')) : row(null, 'Last units not protected (Settings, bottom of the page)')) +
       (thin.length ? row(null, thin.length + ' style' + (thin.length === 1 ? '' : 's') + ' under 40% margin: ' + esc(thin.slice(0, 3).join(', ')) + (thin.length > 3 ? ' and ' + (thin.length - 3) + ' more' : '')) : ids.length ? row(true, 'Every agreed style keeps 40%+ margin') : '') +
-      row(en ? true : null, en ? 'Ends on its own' : 'No end date: it stays on until you remove it');
+      row(en ? true : null, en ? 'Ends on its own' : 'No end date: it stays on until you remove it') +
+      (settings.shopAll && settings.shopAll.on ? row(true, 'Sale styles not in Shop All get added while it runs') : '');
     return '<div class="ready"><b>Ready check</b><ul>' + list + '</ul></div>';
   }
   var yEditing = false;
