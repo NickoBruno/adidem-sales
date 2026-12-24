@@ -59,6 +59,9 @@ const PRODUCTS = `query($ids: [ID!]!) { nodes(ids: $ids) { ... on Product { id t
 const BULK = `mutation($productId: ID!, $variants: [ProductVariantsBulkInput!]!) { productVariantsBulkUpdate(productId: $productId, variants: $variants) { userErrors { field message } } }`;
 const SET = `mutation($m: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $m) { userErrors { field message } } }`;
 const GETMF = `query($k: String!) { currentAppInstallation { metafield(namespace: "$app", key: $k) { value } } }`;
+const COLL = `query($h: String!) { collectionByIdentifier(identifier: {handle: $h}) { id title ruleSet { appliedDisjunctively } } }`;
+const CADD = `mutation($id: ID!, $p: [ID!]!) { collectionAddProducts(id: $id, productIds: $p) { userErrors { field message } } }`;
+const CREM = `mutation($id: ID!, $p: [ID!]!) { collectionRemoveProducts(id: $id, productIds: $p) { userErrors { field message } } }`;
 const DEL = `mutation($m: [MetafieldIdentifierInput!]!) { metafieldsDelete(metafields: $m) { userErrors { field message } } }`;
 
 // ---------- Time (Toronto) ----------
@@ -148,6 +151,26 @@ export async function run() {
   // Only sales added to Active campaigns in the app run (settings.on). Taking one off while it's on ends it now (Nicko, 24 Dec 2026).
   const on = (data.settings || {}).on || {};
   // Protect the last units (Nicko, 24 Dec 2026): a size with this many left or fewer stays at (or goes back to) full price. 0 = off.
+  // Shop All during sales (Nicko, 24 Dec 2026): styles that go on sale are added to the Shop All collection; the ones added are taken back out when the sale ends.
+  const shopAll = (data.settings || {}).shopAll || {};
+  let shopColl;
+  async function shopAllColl() {
+    if (shopColl !== undefined) return shopColl;
+    shopColl = null; if (!shopAll.on) return null;
+    const c = (await gql(COLL, {h: shopAll.handle || 'shop-all'})).collectionByIdentifier;
+    if (!c) problem(`No collection with the handle "${shopAll.handle || 'shop-all'}" for Shop All, so sale styles weren't added. Check the handle in the Sales app's Settings.`);
+    else if (c.ruleSet) problem(`"${c.title}" is an automated collection, so styles can't be added to it by hand. Sale styles weren't added.`);
+    else shopColl = c;
+    return shopColl;
+  }
+  async function missingFrom(cid, pids) { // product ids (numbers) not yet in the collection
+    const out = [];
+    for (let i = 0; i < pids.length; i += 40) {
+      const part = pids.slice(i, i + 40), q = `query { c: collection(id: "${cid}") { ${part.map((p, j) => `p${j}: hasProduct(id: "gid://shopify/Product/${p}")`).join(' ')} } }`;
+      const r = (await gql(q)).c; part.forEach((p, j) => { if (!r['p' + j]) out.push(p); });
+    }
+    return out;
+  }
   const keepLast = Math.max(0, Math.floor(Number((data.settings || {}).keepLast) || 0));
   const all = windows(data), held = {}; // variant id -> sale key holding it
   // Test only (live): just the chosen sale. Practice still works out everything.
@@ -184,6 +207,14 @@ export async function run() {
         await gql(DEL, {m: [{ownerId: d.id, namespace: '$app', key: bkKey(w.key)}]});
       }
     }
+    if (a.shopAll && a.shopAll.added && a.shopAll.added.length) {
+      const others = new Set(Object.entries(state.active).filter(([k2]) => k2 !== w.key).flatMap(([, b]) => (b.shopAll && b.shopAll.added) || []));
+      const out = a.shopAll.added.filter((p) => !others.has(p));
+      if (out.length) {
+        say(`${LIVE ? 'Taking' : 'Practice: would take'} ${out.length} style${out.length === 1 ? '' : 's'} back out of Shop All.`);
+        if (LIVE) for (let i = 0; i < out.length; i += 250) { const r = await gql(CREM, {id: a.shopAll.id, p: out.slice(i, i + 250).map(pgid)}); if (r.collectionRemoveProducts.userErrors.length) problem(`${w.name}: couldn't take styles back out of Shop All (${r.collectionRemoveProducts.userErrors[0].message}).`); }
+      }
+    }
     for (const v of vidsOf(a)) delete held[vgid(v)];
     delete state.active[w.key]; if (!off) state.done[w.key] = NOW.toISOString(); // taken off early: add it back and it can run again
   }
@@ -215,6 +246,18 @@ export async function run() {
       for (const [pid, variants] of Object.entries(plan)) { const r = await gql(BULK, {productId: pid, variants}); if (r.productVariantsBulkUpdate.userErrors.length) problem(`${w.name}: product ${pid} didn't go on sale (${r.productVariantsBulkUpdate.userErrors[0].message}).`); }
     }
     state.active[w.key] = {startedAt: NOW.toISOString(), byProduct};
+    if (shopAll.on && Object.keys(byProduct).length) {
+      const c = await shopAllColl();
+      if (c) {
+        const add = await missingFrom(c.id, Object.keys(byProduct));
+        if (add.length) {
+          say(`${LIVE ? 'Adding' : 'Practice: would add'} ${add.length} style${add.length === 1 ? '' : 's'} to ${c.title}.`);
+          let ok = true;
+          if (LIVE) for (let i = 0; i < add.length; i += 250) { const r = await gql(CADD, {id: c.id, p: add.slice(i, i + 250).map(pgid)}); if (r.collectionAddProducts.userErrors.length) { ok = false; problem(`${w.name}: couldn't add styles to ${c.title} (${r.collectionAddProducts.userErrors[0].message}).`); } }
+          if (ok) state.active[w.key].shopAll = {id: c.id, added: add};
+        }
+      }
+    }
     for (const v of Object.keys(backup)) held[vgid(v)] = w.key;
   }
 
