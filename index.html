@@ -268,6 +268,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .ac-off { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rscope { float: right; margin: -4px 0 8px 12px; } @media (max-width: 560px) { .rscope { float: none; margin: 0 0 10px; } }
 .keepl { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; } .keepl input { width: 64px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; color: var(--ink); text-align: center; }
+.sdx-sibs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; font-size: 12px; color: var(--muted); } .sdx-sibs > span:first-child { width: 100%; }
+.sib { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 4px; border-radius: 999px; background: var(--fill); color: var(--ink); } .sib img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; } .sib s { color: var(--muted); } .sib em { color: var(--muted); font-style: normal; }
 .ready { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); } .ready ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 .ready li { position: relative; padding-left: 20px; font-size: 13px; color: var(--ink); } .ready li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
 .ready li.ok::before { content: '\2713'; color: var(--ok); } .ready li.warn::before { content: '!'; color: var(--warn); left: 4px; } .ready li.bad::before { content: '\2715'; color: var(--bad); }
@@ -637,8 +639,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 
   // ---- Loading from Shopify ----
   var PRODUCTS = 'query($after: String) { products(first: 15, after: $after, query: "status:active") { pageInfo { hasNextPage endCursor } nodes { ' +
-    'id title productType tags publishedAt featuredMedia { preview { image { url(transform: {maxWidth: 120}) } } } ' +
-    'variants(first: 60) { nodes { id price compareAtPrice inventoryQuantity selectedOptions { name value } inventoryItem { unitCost { amount } } } } } } }';
+    'id title productType tags publishedAt featuredMedia { preview { image { url(transform: {maxWidth: 240}) } } } media(first: 30) { nodes { alt preview { image { url(transform: {maxWidth: 240}) } } } } ' +
+    'variants(first: 60) { nodes { id price compareAtPrice inventoryQuantity selectedOptions { name value } inventoryItem { unitCost { amount } } media(first: 1) { nodes { preview { image { url(transform: {maxWidth: 240}) } } } } } } } } }';
   var SOLD = 'query { shopifyqlQuery(query: "FROM sales SHOW net_items_sold, net_sales GROUP BY product_variant_id SINCE 2019-01-01 UNTIL today LIMIT 10000") { tableData { rows } parseErrors } }';
   var INSTALL = '{ currentAppInstallation { id metafield(namespace: "$app", key: "sale_overrides") { value } oneoff: metafield(namespace: "$app", key: "oneoff_sales") { value } settings: metafield(namespace: "$app", key: "settings") { value } camps: metafield(namespace: "$app", key: "campaigns") { value } reviews: metafield(namespace: "$app", key: "reviews") { value } sched: metafield(namespace: "$app", key: "schedule_status") { value } } }';
   var SAVE = 'mutation($m: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $m) { userErrors { message } } }';
@@ -666,14 +668,18 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       p.variants.nodes.forEach(function (v) {
         var col = '', size = '';
         (v.selectedOptions || []).forEach(function (o) { var n = o.name.toLowerCase(); if (n === 'colour' || n === 'color') col = o.value; else if (n === 'size') size = o.value; });
-        (groups[col] = groups[col] || []).push({id: v.id, price: Number(v.price) || 0, ca: v.compareAtPrice == null ? null : Number(v.compareAtPrice), size: size, stock: Math.max(0, v.inventoryQuantity || 0),
+        var vm = v.media && v.media.nodes && v.media.nodes[0], vimg = vm && vm.preview && vm.preview.image ? vm.preview.image.url : '';
+        (groups[col] = groups[col] || []).push({img: vimg, id: v.id, price: Number(v.price) || 0, ca: v.compareAtPrice == null ? null : Number(v.compareAtPrice), size: size, stock: Math.max(0, v.inventoryQuantity || 0),
           sold: (sold[v.id.split('/').pop()] || {}).u || 0, rev: (sold[v.id.split('/').pop()] || {}).n || 0, cost: v.inventoryItem && v.inventoryItem.unitCost ? Number(v.inventoryItem.unitCost.amount) : null});
       });
       Object.keys(groups).forEach(function (col) {
         var vs = groups[col], first = vs[0], costs = vs.map(function (v) { return v.cost; }).filter(function (c) { return c; });
         var fi = p.featuredMedia && p.featuredMedia.preview && p.featuredMedia.preview.image;
+        // The colour's own photo (Nicko, 24 Dec 2026): a variant's image, else a product photo whose alt text names the colour, else the main photo
+        var own = vs.filter(function (v) { return v.img; })[0], lc = col.toLowerCase(), byAlt = col && p.media ? (p.media.nodes || []).filter(function (m) { return m.alt && m.preview && m.preview.image && m.alt.toLowerCase().indexOf(lc) >= 0; })[0] : null;
+        var cimg = own ? own.img : byAlt ? byAlt.preview.image.url : fi ? fi.url : '';
         items.push({id: p.id.split('/').pop() + '-' + col.toLowerCase().replace(/[^a-z0-9]+/g, '-'), p: p.title, c: col, type: p.productType || '', season: season, core: core,
-          released: p.publishedAt ? p.publishedAt.slice(0, 10) : '', price: Math.max(first.price, first.ca || 0), img: fi ? fi.url : '',
+          released: p.publishedAt ? p.publishedAt.slice(0, 10) : '', price: Math.max(first.price, first.ca || 0), img: cimg,
           cost: costs.length ? costs.reduce(function (a, b) { return a + b; }, 0) / costs.length : null,
           onHand: vs.reduce(function (n, v) { return n + v.stock; }, 0), sold: vs.reduce(function (n, v) { return n + v.sold; }, 0), rev: soldErr ? null : vs.reduce(function (n, v) { return n + v.rev; }, 0), vs: vs,
           onSaleNow: vs.some(function (v) { return v.ca != null && v.ca > v.price; })});
@@ -720,6 +726,13 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'reviews', type: 'json', value: JSON.stringify(reviews)}]}).then(function (d) {
       var e = d.metafieldsSet.userErrors[0]; if (e) throw new Error(e.message);
     }).catch(function (e) { $('result').className = 'result end'; $('result').textContent = 'Couldn\'t save the review (' + ((e && e.message) || e) + ').'; });
+  }
+  // Other colours of the same product in this sale, for context (Nicko, 24 Dec 2026)
+  function sibsHtml(it) {
+    var pid = it.id.split('-')[0], doc = rvDoc(sale) || {}, sibs = items.filter(function (x) { return x.id !== it.id && x.id.split('-')[0] === pid; });
+    if (!sibs.length) return '';
+    return '<div class="sdx-sibs"><span>Other colours in this sale</span>' + sibs.map(function (x) { var a = doc[x.id];
+      return '<span class="sib">' + (x.img ? '<img src="' + esc(x.img) + '" alt="">' : '') + '<b>' + esc(x.c || 'Default') + '</b> ' + (a ? (a.off ? 'off sale' : m0(a.price) + ' <s>' + m0(x.price) + '</s>') : '<em>not agreed yet</em>') + '</span>'; }).join('') + '</div>';
   }
   function agree(list) { // [{it, price, off, sug}]
     var doc = rvDoc(sale), at = new Date().toISOString();
@@ -863,7 +876,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     var pieces = it.sold + it.onHand;
     dlg.innerHTML = '<form method="dialog" class="sdx">' +
       '<div class="sdx-top">' + (it.img ? '<img class="sdx-img" src="' + esc(it.img) + '" alt="">' : '<span class="sdx-img"></span>') + '<div class="sdx-tt"><h2>' + esc(it.p + (it.c ? ' \u00b7 ' + it.c : '')) + '</h2><p>' + esc(seasonLabel(it)) + ' \u00b7 ' + it.onHand + ' left \u00b7 ' + esc(it.sold ? it.sold + ' sold' : 'none sold yet') + ' \u00b7 ' + (it.cost ? 'costs us ' + m2(it.cost) : 'no cost in Shopify') + '</p></div>' +
-        '<button type="submit" class="sdx-x" aria-label="Close">\u00d7</button></div>' +
+        '<button type="submit" class="sdx-x" aria-label="Close">\u00d7</button></div>' + sibsHtml(it) +
       (ag && (ag.off || (base.sale != null && Math.abs(base.sale - ag.price) >= 1)) ? '<div class="sdx-agreed">' + (ag.off ? '\u2713 Agreed: off sale at the ' + esc(saleWord) : '\u2713 Agreed ' + m0(ag.price) + ' \u00b7 the data now suggests ' + m0(base.sale)) + '</div>' : '') +
       '<div class="sdx-hero"><span class="lab" id="cdlab"></span>' +
         '<div class="sdx-row">' + (need ? '<button type="button" class="sdx-step" data-n="-1" aria-label="$' + step + ' lower">\u2212</button>' : '') + '<div class="sdx-price"><b id="cdbig"></b><span id="cdwas"></span></div>' + (need ? '<button type="button" class="sdx-step" data-n="1" aria-label="$' + step + ' higher">+</button>' : '') + '</div>' +
