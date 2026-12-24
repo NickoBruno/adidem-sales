@@ -261,11 +261,14 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .sp-hit .t { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sp-hit small { display: block; font-size: 12px; color: var(--muted); }
 .sp-hit .p { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; } .sp-hit .add { font-size: 12px; font-weight: 500; }
 .ac-list { display: flex; flex-direction: column; }
-.ac-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 16px; align-items: center; padding: 14px 4px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.ac-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 14px; align-items: center; padding: 14px 4px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .ac-row:first-child { border-top: 0; } .ac-row:hover { background: var(--fill); border-radius: 10px; } .ac-row.cur .ac-n { text-decoration: underline; text-underline-offset: 4px; }
 .ac-n { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-d { margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-off { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.arm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
+.arm.on { background: var(--ok-soft); } .arm-st { font-weight: 600; color: var(--ok); } .arm .hint { flex: 1; min-width: 180px; } .arm .lnk { margin-left: auto; }
+.ac-off2 { height: 28px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; } .ac-off2:hover { color: var(--bad); }
 .ac-st { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--fill); color: var(--muted); }
 .ac-st::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .ac-st.on { background: var(--ok-soft); color: var(--ok); } .ac-st.soon { background: var(--warn-soft); color: var(--warn); } .ac-st.done::before { display: none; }
@@ -273,7 +276,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .yend { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: 6px; } .yend input { height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: none; font: inherit; font-size: 12px; width: auto !important; }
 .banner.live { background: var(--ok-soft); } .banner.live::before { background: var(--ok); }
 .ac-empty { font-size: 13px; color: var(--muted); margin: 0; }
-@media (max-width: 560px) { .ac-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; } .ac-off { grid-column: 1; grid-row: 2; } .ac-st { grid-column: 2; grid-row: 1; } .ac-edit { grid-column: 2; grid-row: 2; justify-self: end; } }
+@media (max-width: 560px) { .ac-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; } .ac-off { grid-column: 1; grid-row: 2; } .ac-st { grid-column: 2; grid-row: 1; } .ac-edit { grid-column: 2; grid-row: 2; justify-self: end; } .ac-off2 { grid-column: 1; grid-row: 3; justify-self: start; padding: 0; } }
 .rp { display: flex; flex-direction: column; gap: 18px; }
 .rp-sec { display: flex; flex-direction: column; gap: 8px; }
 .rp-h { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ink); } .rp-h span { margin-left: 8px; font-weight: 400; color: var(--muted); }
@@ -519,7 +522,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     <label class="sw"><span id="blockst">Off</span><input type="checkbox" id="block"><i></i></label>
   </div>
   <div class="setrow" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
-    <div><b>Schedule</b><p id="schinfo">Sales start and end on their own, every 15 minutes, even with this page closed.</p></div>
+    <div><b>Schedule</b><p id="schinfo">Sales start and end on their own, every 5 minutes, even with this page closed.</p></div>
   </div>
   <div id="schonly" class="ed-row" style="margin:10px 0"></div>
   <div id="schbody" class="scl"></div>
@@ -1272,13 +1275,13 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     }).catch(function (e) { $('scinfo').textContent = 'Couldn\'t check the sale collection (' + ((e && e.message) || e) + ').'; });
   }
 
-  // ---- Schedule: what the scheduled job (GitHub Actions, every 15 minutes) did last and will do next ----
+  // ---- Schedule: what the scheduled job (GitHub Actions, every 5 minutes) did last and will do next ----
   var schedSt = null;
   function showSchedule(st) {
     schedSt = st; renderActive();
     // Banner follows the scheduler (Nicko, 23 Dec 2026): live once SALES_LIVE is on, practice until then.
-    var bn = $('modebanner'); if (bn && st && st.live) { bn.classList.add('live'); bn.innerHTML = '<div><b>Live' + (st.only ? ' for ' + esc(st.only) + ' only' : '') + '.</b> Sales start and end in Shopify on their own, every 15 minutes. Agree a sale\u2019s prices before it starts: styles agreed after it has started stay at full price.</div>'; }
-    if (!st) { $('schinfo').textContent = 'Not running yet. Once it\'s set up, sales start and end on their own every 15 minutes, even with this page closed.'; return; }
+    var bn = $('modebanner'); if (bn && st && st.live) { bn.classList.add('live'); bn.innerHTML = '<div><b>Live' + (st.only ? ' for ' + esc(st.only) + ' only' : '') + '.</b> Sales start and end in Shopify on their own, every 5 minutes. Only sales in Active campaigns run. Agree a sale\u2019s prices before it starts: styles agreed after it has started stay at full price.</div>'; }
+    if (!st) { $('schinfo').textContent = 'Not running yet. Once it\'s set up, sales start and end on their own every 5 minutes, even with this page closed.'; return; }
     var ago = Math.round((Date.now() - new Date(st.lastRun)) / 6e4), when = function (iso) { return new Date(iso).toLocaleString('en-CA', {timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); };
     $('schinfo').innerHTML = (st.live ? '<b style="color:var(--ok)">Live' + (st.only ? ' for ' + esc(st.only) + ' only' : '') + '.</b> ' : '<b>Practice.</b> ') + 'Last checked ' + (ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : when(st.lastRun)) + (ago > 60 ? ' <span style="color:var(--warn)">(late: check GitHub Actions)</span>' : '') + '.' +
       (st.live ? '' : ' It works out what it would do; nothing changes in Shopify.') +
@@ -1297,11 +1300,11 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       .concat(camps.map(function (c) { return {sl: campSale(c), key: 'camp-' + c.id, name: c.name || 'Campaign', start: c.start + ' ' + (c.startTime || '00:00'), end: c.end ? c.end + ' ' + (c.endTime || '23:59') : null, camp: c}; }));
     all.forEach(function (a) {
       var doc = reviews[a.key] || {}, ids = Object.keys(doc).filter(function (k) { return doc[k] && !doc[k].off && doc[k].price != null; });
-      if (!ids.length && !a.camp) return; // a yearly sale with nothing agreed isn't a campaign yet
+      a.inShop = !!(schedSt && schedSt.live && (schedSt.running || []).indexOf(a.key) >= 0);
+      if (!isOn(a.key) && !a.inShop) return; // only sales added to Active campaigns (or still on in Shopify)
       if (a.end && a.end < back) return;
       a.n = ids.length; a.pcts = ids.map(function (k) { return Number(doc[k].pct) || 0; });
       a.state = a.end && now >= a.end ? 'done' : now >= a.start ? 'on' : 'soon';
-      a.inShop = !!(schedSt && schedSt.live && (schedSt.running || []).indexOf(a.key) >= 0);
       out.push(a);
     });
     var rank = {on: 0, soon: 1, done: 2};
@@ -1314,7 +1317,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     var t = function (hm) { var h = Number(hm.slice(0, 2)); return (h % 12 || 12) + ':' + hm.slice(3, 5) + ' ' + (h < 12 ? 'am' : 'pm'); };
     var when = function (dt) { var today = torNow().slice(0, 10), d = dt.slice(0, 10), tm = /23:59$/.test(dt) ? 'end of day' : t(dt.slice(11));
       return (d === today ? 'today' : d === addHours(today, 24).slice(0, 10) ? 'tomorrow' : longD(d)) + ', ' + tm; };
-    if (!xs.length) { box.innerHTML = '<p class="ac-empty">Nothing on or coming up. Make a campaign below, or agree prices for one of the yearly sales.</p>'; return; }
+    if (!xs.length) { box.innerHTML = '<p class="ac-empty">Nothing active. Pick a sale below, agree its prices, then press Add to active campaigns. Only sales here go on sale.</p>'; return; }
     box.innerHTML = '<div class="ac-list">' + xs.map(function (a, i) {
       var c = a.camp, off = c && c.mode === 'flat' ? (c.pct || 0) + '% off' : a.pcts.length ? (Math.min.apply(null, a.pcts) === Math.max.apply(null, a.pcts) ? a.pcts[0] + '% off' : Math.min.apply(null, a.pcts) + '\u2013' + Math.max.apply(null, a.pcts) + '% off') : 'no prices yet';
       var st = a.state === 'on' ? (a.inShop ? 'In Shopify now' : schedSt && schedSt.live ? 'On now' : 'On now \u00b7 practice') : a.state === 'soon' ? 'Scheduled' : 'Ended';
@@ -1323,9 +1326,11 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       var cur = sale && (a.camp ? sale.camp && sale.camp.id === a.camp.id : !sale.camp && sale.k === a.sl.k && sale.y === a.sl.y);
       return '<div role="button" tabindex="0" class="ac-row' + (cur ? ' cur' : '') + '" data-act="' + i + '"><span><div class="ac-n">' + esc(a.name) + '</div><div class="ac-d">' + esc(line) + '</div></span>' +
         '<span class="ac-off">' + esc(off) + '</span><span class="ac-st ' + a.state + '">' + esc(st) + '</span>' +
-        '<button type="button" class="ac-edit" data-edit="' + i + '">' + (a.camp ? 'Edit' : 'Prices') + '</button></div>';
+        '<button type="button" class="ac-edit" data-edit="' + i + '">' + (a.camp ? 'Edit' : 'Prices') + '</button>' +
+        (isOn(a.key) && a.state !== 'done' ? '<button type="button" class="ac-off2" data-off="' + i + '">' + (offAsk === a.key ? (a.state === 'on' ? 'Tap again to end now' : 'Tap again') : 'Remove') + '</button>' : '<span></span>') + '</div>';
     }).join('') + '</div>';
-    box.onclick = function (e) { var ed = e.target.closest('[data-edit]'), r = e.target.closest('[data-act]'); if (!r) return; var a = xs[Number(r.getAttribute('data-act'))];
+    box.onclick = function (e) { var of = e.target.closest('[data-off]'); if (of) { e.stopPropagation(); offTap(xs[Number(of.getAttribute('data-off'))].key); return; }
+      var ed = e.target.closest('[data-edit]'), r = e.target.closest('[data-act]'); if (!r) return; var a = xs[Number(r.getAttribute('data-act'))];
       sale = a.sl; open = null;
       if (ed && a.camp) { spF = {q: '', cat: '', ssn: '', coll: '', only: !!(a.camp.styles || []).length}; campEdit = JSON.parse(JSON.stringify(a.camp)); renderSales(); if (items.length) render(); var f = $('campform'); if (f) f.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
       campEdit = null; renderSales(); if (items.length) render();
@@ -1383,7 +1388,22 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
         (sale.camp.scope === 'styles' ? ' \u00b7 ' + (sale.camp.styles || []).length + ' chosen style' + ((sale.camp.styles || []).length === 1 ? '' : 's') : sale.camp.cats && sale.camp.cats.length ? ' \u00b7 ' + esc(sale.camp.cats.join(', ')) : ' \u00b7 every category') + ' <button class="lnk" data-camp="edit">Edit campaign</button>'
       : esc(sale.name) + ': starts ' + esc(longD(sale.date)) + ' 12:00 am, ends ' + esc(longD(yEnd(sale.k, sale.y).slice(0, 10)) + ' ' + t12(yEnd(sale.k, sale.y).slice(11))) + ' (Toronto)' +
         (settings.saleEnds && settings.saleEnds[sale.k + '-' + sale.y] ? ', your own end date' : '') + '. <button class="lnk" data-camp="yend">Change end</button>' + yEndForm();
+    $('saleinfo').innerHTML += armHtml();
   }
+  // Active campaigns (Nicko, 24 Dec 2026): a sale only runs once it's added to Active campaigns (settings.on[key]).
+  function saleKey(x) { x = x || sale; return x.camp ? 'camp-' + x.camp.id : x.k + '-' + x.y; }
+  function isOn(key) { return !!(settings.on && settings.on[key]); }
+  var offAsk = '';
+  function armHtml() { var key = saleKey(), now = torNow(), running = schedSt && (schedSt.running || []).indexOf(key) >= 0;
+    if (!isOn(key)) return '<div class="arm"><button class="btn small primary" data-camp="arm">Add to active campaigns</button><span class="hint">Nothing goes on sale until it\u2019s added. Agree prices first, then add it.</span></div>';
+    return '<div class="arm on"><span class="arm-st">\u2713 In active campaigns</span><span class="hint">' + (running ? 'On sale in Shopify now.' : 'Starts on its own at its start time.') + '</span>' +
+      '<button class="lnk" data-camp="disarm">' + (offAsk === key ? (running ? 'Tap again: it ends within 5 minutes' : 'Tap again to remove') : 'Remove') + '</button></div>'; }
+  function setOn(key, v) { settings.on = settings.on || {}; if (v) settings.on[key] = true; else delete settings.on[key]; settings.at = new Date().toISOString(); offAsk = '';
+    info(); renderActive();
+    if (installId) gql(SAVE, {m: [{ownerId: installId, namespace: '$app', key: 'settings', type: 'json', value: JSON.stringify(settings)}]}).then(function (d) { var er = d.metafieldsSet.userErrors[0]; if (er) throw new Error(er.message); })
+      .catch(function (e) { $('saleinfo').textContent = 'Couldn\'t save that (' + ((e && e.message) || e) + '). Reload and try again.'; }); }
+  function offTap(key) { var running = schedSt && (schedSt.running || []).indexOf(key) >= 0;
+    if (offAsk !== key) { offAsk = key; info(); renderActive(); return; } setOn(key, false); void running; }
   var yEditing = false;
   function yEndForm() { if (!yEditing) return ''; var e = yEnd(sale.k, sale.y), own = settings.saleEnds && settings.saleEnds[sale.k + '-' + sale.y];
     return '<span class="yend"><input type="date" id="yed" value="' + e.slice(0, 10) + '"><input type="time" id="yet" value="' + e.slice(11) + '"><button class="btn small primary" data-camp="yendsave">Save</button>' +
@@ -1517,6 +1537,8 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
     var ca = e.target.getAttribute && e.target.getAttribute('data-camp');
     var form = $('campform').querySelector('.ed');
     if (ca === 'edit') { spF = {q: '', cat: '', ssn: '', coll: '', only: !!(sale.camp.styles || []).length}; campEdit = JSON.parse(JSON.stringify(sale.camp)); renderCampForm(); return; }
+    if (ca === 'arm') { setOn(saleKey(), true); return; }
+    if (ca === 'disarm') { offTap(saleKey()); return; }
     if (ca === 'yend') { yEditing = true; info(); return; }
     if (ca === 'yendcancel') { yEditing = false; info(); return; }
     if (ca === 'yendreset') { saveYEnd(null); return; }
