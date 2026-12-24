@@ -28,6 +28,7 @@ const R = {minMargin: 35, maxOff: 70, round: 5};
 const YEARLY = {aug: 'August 100-hour sale', bf: 'Black Friday archive sale', box: 'Boxing Day 100-hour sale'};
 const log = [];
 const say = (t) => { log.push(t); console.log(t); };
+const problems = []; const problem = (t) => { problems.push(t); say('  PROBLEM: ' + t); }; // a new problem makes the run fail, so GitHub emails Nicko
 
 // ---------- Shopify ----------
 let token = process.env.SHOPIFY_TOKEN || ''; // tests only
@@ -54,7 +55,7 @@ const READ = `{ currentAppInstallation { id accessScopes { handle }
   state: metafield(namespace: "$app", key: "sale_state") { value }
   settings: metafield(namespace: "$app", key: "settings") { value } } }`;
 const PRODUCTS = `query($ids: [ID!]!) { nodes(ids: $ids) { ... on Product { id title
-  variants(first: 100) { nodes { id price compareAtPrice selectedOptions { name value } inventoryItem { unitCost { amount } } } } } } }`;
+  variants(first: 100) { nodes { id price compareAtPrice inventoryQuantity selectedOptions { name value } inventoryItem { unitCost { amount } } } } } } }`;
 const BULK = `mutation($productId: ID!, $variants: [ProductVariantsBulkInput!]!) { productVariantsBulkUpdate(productId: $productId, variants: $variants) { userErrors { field message } } }`;
 const SET = `mutation($m: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $m) { userErrors { field message } } }`;
 const GETMF = `query($k: String!) { currentAppInstallation { metafield(namespace: "$app", key: $k) { value } } }`;
@@ -146,6 +147,8 @@ export async function run() {
   const only = (parse(d.settings, {}) || {}).liveOnly || '';
   // Only sales added to Active campaigns in the app run (settings.on). Taking one off while it's on ends it now (Nicko, 24 Dec 2026).
   const on = (data.settings || {}).on || {};
+  // Protect the last units (Nicko, 24 Dec 2026): a size with this many left or fewer stays at (or goes back to) full price. 0 = off.
+  const keepLast = Math.max(0, Math.floor(Number((data.settings || {}).keepLast) || 0));
   const all = windows(data), held = {}; // variant id -> sale key holding it
   // Test only (live): just the chosen sale. Practice still works out everything.
   const ws = LIVE && only ? all.filter((w) => w.key === only) : all;
@@ -169,13 +172,13 @@ export async function run() {
     say(`${LIVE ? 'Ending' : 'Practice: would end'} ${w.name}${off ? ' (taken out of Active campaigns)' : ''}: ${vidsOf(a).length} sizes back to their regular price.`);
     if (LIVE) {
       const bk = parse((await gql(GETMF, {k: bkKey(w.key)})).currentAppInstallation.metafield, null);
-      if (!bk) { say(`  No backup found for ${w.name}; prices left as they are. Check them in Shopify.`); }
+      if (!bk) { problem(`No backup found for ${w.name}; its prices were left as they are. Check them in Shopify.`); }
       else {
         let bad = 0;
         for (const [pid, vids] of Object.entries(a.byProduct || {})) {
           const variants = vids.filter((v) => bk[v]).map((v) => ({id: vgid(v), price: bk[v][0], compareAtPrice: bk[v][1]}));
           if (!variants.length) continue;
-          const r = await gql(BULK, {productId: pgid(pid), variants}); if (r.productVariantsBulkUpdate.userErrors.length) { bad++; say(`  Product ${pid}: ${r.productVariantsBulkUpdate.userErrors[0].message}`); }
+          const r = await gql(BULK, {productId: pgid(pid), variants}); if (r.productVariantsBulkUpdate.userErrors.length) { bad++; problem(`${w.name}: product ${pid} didn't go back to full price (${r.productVariantsBulkUpdate.userErrors[0].message}).`); }
         }
         if (bad) { say(`  ${bad} products didn't go back; will try again next run.`); continue; }
         await gql(DEL, {m: [{ownerId: d.id, namespace: '$app', key: bkKey(w.key)}]});
@@ -194,24 +197,54 @@ export async function run() {
     if (!on[w.key] || state.active[w.key] || isDone(w) || NOW < w.start || (w.end && NOW >= w.end)) continue;
     const pids = w.styles.map((s) => 'gid://shopify/Product/' + s.id.split('-')[0]);
     const cache = await products(pids);
-    const plan = {}, byProduct = {}, backup = {}; let skipped = 0;
+    const plan = {}, byProduct = {}, backup = {}; let skipped = 0, low = 0;
     for (const s of w.styles) {
       const p = cache['gid://shopify/Product/' + s.id.split('-')[0]]; if (!p) { skipped++; continue; }
       for (const [vid, t] of Object.entries(targets(s, p))) {
         if (held[vid]) { skipped++; continue; } // already in another running sale
         const v = p.variants.nodes.find((x) => x.id === vid);
+        if (keepLast && v.inventoryQuantity != null && v.inventoryQuantity <= keepLast) { low++; continue; }
         backup[num(vid)] = [v.price, v.compareAtPrice]; (byProduct[num(p.id)] = byProduct[num(p.id)] || []).push(num(vid)); (plan[p.id] = plan[p.id] || []).push({id: vid, ...t});
       }
     }
     const n = Object.keys(backup).length;
-    say(`${LIVE ? 'Starting' : 'Practice: would start'} ${w.name}: ${w.styles.length} styles, ${n} sizes${skipped ? `, ${skipped} skipped (already in another sale or not found)` : ''}.`);
+    say(`${LIVE ? 'Starting' : 'Practice: would start'} ${w.name}: ${w.styles.length} styles, ${n} sizes${skipped ? `, ${skipped} skipped (already in another sale or not found)` : ''}${low ? `, ${low} kept at full price (${keepLast} or fewer left)` : ''}.`);
     if (LIVE) {
       const s1 = await gql(SET, {m: [{ownerId: d.id, namespace: '$app', key: bkKey(w.key), type: 'json', value: JSON.stringify(backup)}]}); // backup first
-      if (s1.metafieldsSet.userErrors.length) { say(`  Backup failed, not starting: ${s1.metafieldsSet.userErrors[0].message}`); continue; }
-      for (const [pid, variants] of Object.entries(plan)) { const r = await gql(BULK, {productId: pid, variants}); if (r.productVariantsBulkUpdate.userErrors.length) say(`  ${pid}: ${r.productVariantsBulkUpdate.userErrors[0].message}`); }
+      if (s1.metafieldsSet.userErrors.length) { problem(`${w.name} didn't start: couldn't save the price backup (${s1.metafieldsSet.userErrors[0].message}).`); continue; }
+      for (const [pid, variants] of Object.entries(plan)) { const r = await gql(BULK, {productId: pid, variants}); if (r.productVariantsBulkUpdate.userErrors.length) problem(`${w.name}: product ${pid} didn't go on sale (${r.productVariantsBulkUpdate.userErrors[0].message}).`); }
     }
     state.active[w.key] = {startedAt: NOW.toISOString(), byProduct};
     for (const v of Object.keys(backup)) held[vgid(v)] = w.key;
+  }
+
+  // 2b. Protect the last units in running sales: sizes down to keepLast go back to full price
+  if (keepLast) for (const [k, a] of Object.entries(state.active)) {
+    const w = ws.find((x) => x.key === k); const pids = Object.keys(a.byProduct || {}); if (!pids.length) continue;
+    const cache = await products(pids.map(pgid)); let bk = null, back = 0;
+    for (const pid of pids) {
+      const p = cache[pgid(pid)]; if (!p) continue;
+      const lowV = (a.byProduct[pid] || []).filter((v) => { const x = p.variants.nodes.find((n) => n.id === vgid(v)); return x && x.inventoryQuantity != null && x.inventoryQuantity <= keepLast; });
+      if (!lowV.length) continue;
+      if (LIVE) {
+        if (!bk) bk = parse((await gql(GETMF, {k: bkKey(k)})).currentAppInstallation.metafield, {});
+        const variants = lowV.filter((v) => bk[v]).map((v) => ({id: vgid(v), price: bk[v][0], compareAtPrice: bk[v][1]}));
+        if (variants.length) { const r = await gql(BULK, {productId: pgid(pid), variants}); if (r.productVariantsBulkUpdate.userErrors.length) { problem(`${p.title}: last units didn't go back to full price (${r.productVariantsBulkUpdate.userErrors[0].message}).`); continue; } }
+      }
+      a.byProduct[pid] = a.byProduct[pid].filter((v) => lowV.indexOf(v) < 0); if (!a.byProduct[pid].length) delete a.byProduct[pid];
+      for (const v of lowV) delete held[vgid(v)]; back += lowV.length;
+      say(`${LIVE ? '' : 'Practice: would put '}${p.title}: ${lowV.length} size${lowV.length === 1 ? '' : 's'} ${LIVE ? 'back' : ''} at full price (${keepLast} or fewer left).`.replace('  ', ' '));
+    }
+    void w; void back;
+  }
+
+  // 2c. Ready? A sale added to Active campaigns that starts within 12 hours with nothing agreed
+  for (const key of Object.keys(on)) {
+    if (ws.find((x) => x.key === key)) continue;
+    let start = null, name = key; const m = key.match(/^(aug|bf|box)-(\d{4})$/);
+    if (m) { start = torontoToUtc(saleDate(m[1], +m[2]), '00:00'); name = `${YEARLY[m[1]]} ${m[2]}`; }
+    else { const c = (data.camps || []).find((x) => 'camp-' + x.id === key); if (c) { start = torontoToUtc(c.start, c.startTime || '00:00'); name = c.name; } }
+    if (start && start > NOW && start - NOW < 12 * 3600e3) problem(`${name} starts ${fmt(start)} but has no agreed prices, so nothing will go on sale. Agree prices in the Sales app.`);
   }
 
   // 3. Status for the page
@@ -222,7 +255,8 @@ export async function run() {
     if (w.end && !isDone(w) && NOW < w.end) next.push({name: w.name, what: 'end', at: w.end.toISOString(), styles: w.styles.length});
   }
   next.sort((a, b) => a.at.localeCompare(b.at));
-  const status = {lastRun: NOW.toISOString(), live: LIVE, canWrite, only: LIVE && only ? (ws[0] ? ws[0].name : only) : '', running: Object.keys(state.active), next: next.slice(0, 8), log: log.slice(-20)};
+  const sig = problems.join(' | '), alert = !!problems.length && sig !== (state.lastProblem || ''); state.lastProblem = sig; // email once per new problem, not every 5 minutes
+  const status = {lastRun: NOW.toISOString(), live: LIVE, canWrite, keepLast, problems: problems.slice(0, 10), alert, only: LIVE && only ? (ws[0] ? ws[0].name : only) : '', running: Object.keys(state.active), next: next.slice(0, 8), log: log.slice(-20)};
   // Keep only small things in state (128KB limit): drop done entries older than a year.
   for (const [k, t] of Object.entries(state.done)) if (NOW - new Date(t) > 366 * 864e5) delete state.done[k];
   await gql(SET, {m: [
@@ -234,5 +268,5 @@ export async function run() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (!process.env.SHOPIFY_TOKEN && !(process.env.SHOPIFY_CLIENT_ID && process.env.SHOPIFY_CLIENT_SECRET)) { console.log('Not set up yet: add the SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET secrets. Nothing done.'); process.exit(0); }
-  run().catch((e) => { console.error(e.message); process.exit(1); });
+  run().then((st) => { if (st.alert) { console.error('Needs a look:\n- ' + st.problems.join('\n- ')); process.exit(1); } }).catch((e) => { console.error(e.message); process.exit(1); });
 }
