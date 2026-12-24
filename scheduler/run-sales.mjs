@@ -181,12 +181,14 @@ export async function run() {
     for (const v of vidsOf(a)) delete held[vgid(v)];
     delete state.active[w.key]; state.done[w.key] = NOW.toISOString();
   }
+  // A finished sale counts as finished only for the dates it ran with: move it to a later start and it runs again (Nicko, 24 Dec 2026).
+  const isDone = (w) => !!state.done[w.key] && new Date(state.done[w.key]) >= w.start;
   // Sales whose end passed before they could start: mark done so they never start late.
-  for (const w of ws) if (!state.active[w.key] && !state.done[w.key] && w.end && NOW >= w.end) { state.done[w.key] = NOW.toISOString(); say(`${w.name} ended before it started; skipped.`); }
+  for (const w of ws) if (!state.active[w.key] && !isDone(w) && w.end && NOW >= w.end) { state.done[w.key] = NOW.toISOString(); say(`${w.name} ended before it started; skipped.`); }
 
   // 2. Start what's due
   for (const w of ws) {
-    if (state.active[w.key] || state.done[w.key] || NOW < w.start || (w.end && NOW >= w.end)) continue;
+    if (state.active[w.key] || isDone(w) || NOW < w.start || (w.end && NOW >= w.end)) continue;
     const pids = w.styles.map((s) => 'gid://shopify/Product/' + s.id.split('-')[0]);
     const cache = await products(pids);
     const plan = {}, byProduct = {}, backup = {}; let skipped = 0;
@@ -212,8 +214,8 @@ export async function run() {
   // 3. Status for the page
   const next = [];
   for (const w of ws) {
-    if (!state.active[w.key] && !state.done[w.key] && NOW < w.start) next.push({name: w.name, what: 'start', at: w.start.toISOString(), styles: w.styles.length});
-    if (w.end && !state.done[w.key] && NOW < w.end) next.push({name: w.name, what: 'end', at: w.end.toISOString(), styles: w.styles.length});
+    if (!state.active[w.key] && !isDone(w) && NOW < w.start) next.push({name: w.name, what: 'start', at: w.start.toISOString(), styles: w.styles.length});
+    if (w.end && !isDone(w) && NOW < w.end) next.push({name: w.name, what: 'end', at: w.end.toISOString(), styles: w.styles.length});
   }
   next.sort((a, b) => a.at.localeCompare(b.at));
   const status = {lastRun: NOW.toISOString(), live: LIVE, canWrite, only: LIVE && only ? (ws[0] ? ws[0].name : only) : '', running: Object.keys(state.active), next: next.slice(0, 8), log: log.slice(-20)};
