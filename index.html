@@ -266,6 +266,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 .ac-n { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-d { margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-off { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rscope { float: right; margin: -4px 0 8px 12px; } @media (max-width: 560px) { .rscope { float: none; margin: 0 0 10px; } }
 .arm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
 .arm.on { background: var(--ok-soft); } .arm-st { font-weight: 600; color: var(--ok); } .arm .hint { flex: 1; min-width: 180px; } .arm .lnk { margin-left: auto; }
 .ac-off2 { height: 28px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; } .ac-off2:hover { color: var(--bad); }
@@ -1177,7 +1178,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
 
   // ---- Results: what each sale sold (ShopifyQL, net of discounts and returns) ----
   var rDone = false, rSel = 0, rOpts = [];
-  var rCustom = null;
+  var rCustom = null, rScope = 'sale'; // Results (Nicko, 24 Dec 2026): a sale's own styles during its own hours, or everything sold
   // Results picker (Nicko, 23 Dec 2026): grouped instead of one row of pills. On now / Your campaigns / Yearly sales (one line per
   // sale, a chip per year, the last 3 years) / Everyday and Custom dates. Year chips for a yearly sale also compare with the year before.
   function renderRPick() {
@@ -1201,9 +1202,9 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
   function rOptions() {
     var today = ymd(new Date()), y0 = new Date().getFullYear(), out = [];
-    for (var y = y0; y >= y0 - 2; y--) SALES.forEach(function (sl) { var d = saleDate(sl[0], y); var e = yEnd(sl[0], y).slice(0, 10); if (d <= today) out.push({k: sl[0], y: y, from: d, to: e > today ? today : e, name: sl[1].replace(' sale', '') + ' ' + y, live: yEnd(sl[0], y) > torNow()}); });
+    for (var y = y0; y >= y0 - 2; y--) SALES.forEach(function (sl) { var d = saleDate(sl[0], y); var e = yEnd(sl[0], y).slice(0, 10); if (d <= today) out.push({k: sl[0], y: y, from: d, to: e > today ? today : e, name: sl[1].replace(' sale', '') + ' ' + y, live: yEnd(sl[0], y) > torNow(), key: sl[0] + '-' + y, start: d + ' 00:00', end: yEnd(sl[0], y)}); });
     out.sort(function (a, b) { return a.from < b.from ? 1 : -1; });
-    camps.slice().sort(function (a, b) { return a.start < b.start ? 1 : -1; }).forEach(function (c) { if (c.start <= today) { var e = c.end && c.end < today ? c.end : today; out.push({k: 'camp', from: c.start, to: e, name: c.name, live: !c.end || (c.end + ' ' + (c.endTime || '23:59')) > torNow(), cats: c.cats, camp: c}); } });
+    camps.slice().sort(function (a, b) { return a.start < b.start ? 1 : -1; }).forEach(function (c) { if (c.start <= today) { var e = c.end && c.end < today ? c.end : today; out.push({k: 'camp', from: c.start, to: e, name: c.name, live: !c.end || (c.end + ' ' + (c.endTime || '23:59')) > torNow(), cats: c.cats, camp: c, key: 'camp-' + c.id, start: c.start + ' ' + (c.startTime || '00:00'), end: c.end ? c.end + ' ' + (c.endTime || '23:59') : null}); } });
     out.push({k: 'every', from: addDays(today, -30), to: today, name: 'Everyday, last 30 days', onlyNow: true});
     if (rCustom) out.push(rCustom);
     return out;
@@ -1214,12 +1215,26 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
       return (q.tableData && q.tableData.rows) || [];
     });
   }
-  function rSum(rows, onlyNow) {
+  // By the hour, so a sale's results start and stop with the sale. Falls back to whole days if Shopify won't group by hour.
+  function sqlSoldH(from, to) {
+    return gql('query { shopifyqlQuery(query: "FROM sales SHOW net_items_sold, net_sales GROUP BY hour, product_variant_id SINCE ' + from + ' UNTIL ' + to + ' LIMIT 10000") { tableData { rows } parseErrors } }').then(function (d) {
+      var q = d.shopifyqlQuery || {}; if (q.parseErrors && q.parseErrors.length) throw new Error(q.parseErrors[0]);
+      var rows = (q.tableData && q.tableData.rows) || []; if (rows.length && rows[0].hour == null) throw new Error('no hour column');
+      return {rows: rows, hourly: true};
+    }).catch(function (e) { if (/access denied|read_reports/i.test(String((e && e.message) || e))) throw e; return sqlSold(from, to).then(function (rows) { return {rows: rows, hourly: false}; }); });
+  }
+  function inHours(res, start, end) { // keep rows inside [start, end) Toronto time, to the hour
+    if (!res.hourly || !start) return res.rows; var a = start.slice(0, 13) + ':00', b = end && end < torNow() ? end : torNow();
+    return res.rows.filter(function (r) { var h = String(r.hour).slice(0, 13).replace('T', ' ') + ':00'; return h >= a && h < b; });
+  }
+  function agreedSet(key) { var doc = reviews[key]; if (!doc) return null; var ids = Object.keys(doc).filter(function (k) { return doc[k] && !doc[k].off && doc[k].price != null; }); return ids.length ? ids : null; }
+  function rSum(rows, onlyNow, only) {
     var vmap = {}; items.forEach(function (it) { it.vs.forEach(function (v) { vmap[v.id.split('/').pop()] = {it: it, v: v}; }); });
     var tot = {units: 0, net: 0, cost: 0, costNet: 0, styles: {}, cats: {}};
     rows.forEach(function (r) {
       var m = vmap[String(r.product_variant_id)], u = Number(r.net_items_sold) || 0, n = Number(r.net_sales) || 0; if (!u && !n) return;
       if (onlyNow && !(m && m.v.ca != null && m.v.ca > m.v.price)) return;
+      if (only && !(m && only.indexOf(m.it.id) >= 0)) return;
       var it = m ? m.it : null, key = it ? it.id : 'x', cat = it ? (it.type || 'Other') : 'Not in the store anymore';
       tot.units += u; tot.net += n;
       if (it && it.cost) { tot.cost += it.cost * u; tot.costNet += n; }
@@ -1232,13 +1247,22 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   function loadResults(i) {
     rSel = i; var o = rOpts[i];
     [].forEach.call($('rpick').querySelectorAll('[data-i]'), function (x) { x.classList.toggle('on', Number(x.getAttribute('data-i')) === i); });
-    $('rinfo').innerHTML = '<b>' + esc(o.k === 'camp' || o.k === 'every' || o.k === 'custom' ? o.name : o.name) + '</b> \u00b7 ' + fmtD(o.from) + ' to ' + fmtD(o.to) + ', ' + o.from.slice(0, 4) + (o.live ? ' (running now, so far)' : '') +
-      (o.onlyNow ? '. Only styles with a crossed-out price right now.' : o.k === 'custom' ? '. Everything sold in these dates, sale or not.' : o.k === 'camp' ? '. Everything sold in these dates' + (o.cats && o.cats.length ? ' in ' + esc(o.cats.join(', ')) : '') + '.' : '. Compared with the same sale the year before.');
+    var isSale = !!o.key, saleOnly = isSale && rScope === 'sale', mine = saleOnly ? agreedSet(o.key) : null;
+    var lyKey = /^(aug|bf|box)$/.test(o.k) ? o.k + '-' + (o.y - 1) : null, lyOnly = saleOnly && lyKey ? agreedSet(lyKey) : null;
+    var scopeSeg = isSale ? '<div class="seg mini rscope"><button data-scope="sale"' + (saleOnly ? ' class="on"' : '') + '>Sale styles only</button><button data-scope="all"' + (!saleOnly ? ' class="on"' : '') + '>Everything sold</button></div>' : '';
+    $('rinfo').innerHTML = scopeSeg + '<b>' + esc(o.name) + '</b> \u00b7 ' + (isSale ? esc(longD(o.start.slice(0, 10)) + ' ' + t12(o.start.slice(11)) + (o.end ? ' to ' + longD(o.end.slice(0, 10)) + ' ' + t12(o.end.slice(11)) : '')) : fmtD(o.from) + ' to ' + fmtD(o.to) + ', ' + o.from.slice(0, 4)) + (o.live ? ' (running now, so far)' : '') +
+      (o.onlyNow ? '. Only styles with a crossed-out price right now.' : o.k === 'custom' ? '. Everything sold in these dates, sale or not.'
+        : saleOnly ? (mine ? '. Only the ' + mine.length + ' style' + (mine.length === 1 ? '' : 's') + ' in this sale, sold during its hours.' : '. No styles were agreed for this sale, so nothing to count. Switch to Everything sold to see the whole store.')
+        : '. Everything sold in the store during these hours, sale or not.') +
+      (lyKey ? (saleOnly && !lyOnly ? ' No agreed styles saved for ' + (o.y - 1) + ', so no comparison.' : ' Compared with the same sale the year before.') : '');
     $('rstats').innerHTML = ''; $('rbody').innerHTML = '<div class="empty">Adding up the sales\u2026</div>';
-    var ly = /^(aug|bf|box)$/.test(o.k) ? {from: saleDate(o.k, o.y - 1), to: yEnd(o.k, o.y - 1).slice(0, 10)} : null;
-    Promise.all([sqlSold(o.from, o.to), ly ? sqlSold(ly.from, ly.to).catch(function () { return null; }) : null]).then(function (res) {
+    if (saleOnly && !mine) { $('rbody').innerHTML = '<div class="empty">Nothing agreed for this sale.</div>'; return; }
+    var ly = lyKey && (!saleOnly || lyOnly) ? {from: saleDate(o.k, o.y - 1), to: yEnd(o.k, o.y - 1).slice(0, 10), start: saleDate(o.k, o.y - 1) + ' 00:00', end: yEnd(o.k, o.y - 1)} : null;
+    Promise.all([isSale ? sqlSoldH(o.from, o.to) : sqlSold(o.from, o.to), ly ? sqlSoldH(ly.from, ly.to).catch(function () { return null; }) : null]).then(function (res) {
       if (rOpts[rSel] !== o) return; rDone = true;
-      var t = rSum(res[0], o.onlyNow), last = res[1] ? rSum(res[1], false) : null;
+      var cur = isSale ? inHours(res[0], o.start, o.end) : res[0];
+      if (isSale && !res[0].hourly) $('rinfo').innerHTML += ' <span class="hint">(Shopify only gave whole days here, so the first and last day count in full.)</span>';
+      var t = rSum(cur, o.onlyNow, mine), last = res[1] ? rSum(inHours(res[1], ly.start, ly.end), false, lyOnly) : null;
       var vs = function (a, b) { if (!last || !b) return ''; var p = Math.round((a - b) / b * 100); return ' <span class="vs ' + (p >= 0 ? 'up' : 'dn') + '">' + (p >= 0 ? '+' : '') + p + '% vs ' + (o.y - 1) + '</span>'; };
       var st = function (b, l) { return '<div class="stat"><b>' + b + '</b><span>' + l + '</span></div>'; };
       $('rstats').innerHTML = st(m0(t.net), 'net sales' + vs(t.net, last && last.net)) + st(t.units.toLocaleString('en-CA'), 'pieces sold' + vs(t.units, last && last.units)) +
@@ -1252,6 +1276,7 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
         styles.slice(0, 15).map(function (x) { return '<tr><td>' + esc(x.it.p + (x.it.c ? ' \u00b7 ' + x.it.c : '')) + '</td><td>' + x.units + '</td><td>' + m0(x.net) + '</td><td class="n">' + x.it.onHand + '</td><td>' + mgOf(x.cost ? x.net : 0, x.cost) + '</td></tr>'; }).join('') + '</table>';
     }).catch(function (e) { rDone = false; $('rbody').innerHTML = '<div class="empty">Couldn\'t read the sales reports (' + esc((e && e.message) || e) + '). If this says access denied, the sales reports permission isn\'t switched on yet.</div>'; });
   }
+  $('rinfo').addEventListener('click', function (e) { var b = e.target.closest('[data-scope]'); if (!b) return; rScope = b.getAttribute('data-scope'); loadResults(rSel); });
   $('rpick').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'rcgo') { var f = $('rcf').value, t = $('rct').value; if (!f || !t) return; if (t < f) { var x = f; f = t; t = x; }
       rCustom = {k: 'custom', from: f, to: t > ymd(new Date()) ? ymd(new Date()) : t, name: 'Custom dates'}; rOpts = rOptions(); renderRPick(); loadResults(rOpts.length - 1); return; }
