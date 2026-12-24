@@ -1201,9 +1201,9 @@ dialog.sheet::backdrop { background: rgba(20,18,15,.45); }
   }
   function rOptions() {
     var today = ymd(new Date()), y0 = new Date().getFullYear(), out = [];
-    for (var y = y0; y >= y0 - 2; y--) SALES.forEach(function (sl) { var d = saleDate(sl[0], y); var e = yEnd(sl[0], y).slice(0, 10); if (d <= today) out.push({k: sl[0], y: y, from: d, to: e > today ? today : e, name: sl[1].replace(' sale', '') + ' ' + y, live: e >= today}); });
+    for (var y = y0; y >= y0 - 2; y--) SALES.forEach(function (sl) { var d = saleDate(sl[0], y); var e = yEnd(sl[0], y).slice(0, 10); if (d <= today) out.push({k: sl[0], y: y, from: d, to: e > today ? today : e, name: sl[1].replace(' sale', '') + ' ' + y, live: yEnd(sl[0], y) > torNow()}); });
     out.sort(function (a, b) { return a.from < b.from ? 1 : -1; });
-    camps.slice().sort(function (a, b) { return a.start < b.start ? 1 : -1; }).forEach(function (c) { if (c.start <= today) { var e = c.end && c.end < today ? c.end : today; out.push({k: 'camp', from: c.start, to: e, name: c.name, live: !c.end || c.end >= today, cats: c.cats, camp: c}); } });
+    camps.slice().sort(function (a, b) { return a.start < b.start ? 1 : -1; }).forEach(function (c) { if (c.start <= today) { var e = c.end && c.end < today ? c.end : today; out.push({k: 'camp', from: c.start, to: e, name: c.name, live: !c.end || (c.end + ' ' + (c.endTime || '23:59')) > torNow(), cats: c.cats, camp: c}); } });
     out.push({k: 'every', from: addDays(today, -30), to: today, name: 'Everyday, last 30 days', onlyNow: true});
     if (rCustom) out.push(rCustom);
     return out;
